@@ -1,0 +1,93 @@
+enum Role {
+  ADMIN
+  LANDLORD
+  TENANT
+}
+
+enum UserStatus {
+  PENDING_REVIEW
+  ACTIVE
+  SUSPENDED
+  REJECTED
+  BLOCKED
+  DELETED
+}
+
+enum ListingType {
+  ENTIRE_UNIT
+  ROOMMATE
+}
+
+enum HouseholdType {
+  FAMILY
+  BACHELOR
+}
+
+enum ListingStatus {
+  PENDING_REVIEW
+  ACTIVE
+  SUSPENDED
+  REJECTED
+  RENTED
+  EXPIRED
+}
+
+enum ListingImageType {
+  EXTERIOR
+  INTERIOR
+  BEDROOM
+  BATHROOM
+  KITCHEN
+  OTHER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum DepositMethod {
+  PLATFORM
+  DIRECT_TO_LANDLORD
+}
+
+enum PaymentPurpose {
+  IDENTITY_VERIFICATION
+  CONTACT_ACCESS
+  BOOKING_DEPOSIT
+}
+
+enum PaymentProvider {
+  BKASH
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum EscrowStatus {
+  NOT_APPLICABLE
+  HELD
+  RELEASED_TO_LANDLORD
+  REFUNDED_TO_RENTER
+}
+
+enum VerificationProvider {
+  DIDIT
+}
+
+enum IdentityVerificationStatus {
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+enum AuthProvider {
+  GOOGLE
+  CREDENTIAL
+}

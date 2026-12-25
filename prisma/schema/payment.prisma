@@ -1,0 +1,26 @@
+model Payment {
+  id                     String          @id @default(uuid())
+  payerId                String
+  listingId              String?
+  bookingId              String?
+  identityVerificationId String?
+  purpose                PaymentPurpose
+  provider               PaymentProvider @default(BKASH)
+  status                 PaymentStatus   @default(PENDING)
+  escrowStatus           EscrowStatus    @default(NOT_APPLICABLE)
+  amount                 Decimal         @db.Decimal(12, 2)
+  currency               String          @default("BDT") @db.Char(3)
+  providerReference      String?         @unique
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  settledAt              DateTime?
+
+  payer                User                  @relation(fields: [payerId], references: [id], onDelete: Restrict)
+  listing              Listing?              @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  booking              Booking?              @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  identityVerification IdentityVerification? @relation(fields: [identityVerificationId], references: [id], onDelete: Restrict)
+
+  @@index([payerId, createdAt])
+  @@index([bookingId, purpose, status])
+  @@index([status, createdAt])
+}

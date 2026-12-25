@@ -1,0 +1,21 @@
+model Booking {
+  id                String         @id @default(uuid())
+  renterId          String
+  listingId         String
+  status            BookingStatus  @default(PENDING)
+  depositAmount     Decimal?       @db.Decimal(12, 2)
+  depositMethod     DepositMethod?
+  contactUnlockedAt DateTime?
+  requestedAt       DateTime       @default(now())
+  confirmedAt       DateTime?
+  cancelledAt       DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  renter   User      @relation(fields: [renterId], references: [id], onDelete: Restrict)
+  listing  Listing   @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  payments Payment[]
+
+  @@index([renterId, createdAt])
+  @@index([listingId, status])
+}

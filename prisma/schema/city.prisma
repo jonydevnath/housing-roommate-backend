@@ -1,0 +1,13 @@
+model City {
+  id          String   @id @default(uuid())
+  name        String
+  region      String?
+  countryCode String   @default("BD") @db.Char(2)
+  slug        String   @unique
+  createdAt   DateTime @default(now())
+
+  users    User[]    @relation("UserCity")
+  listings Listing[]
+
+  @@unique([name, countryCode])
+}
