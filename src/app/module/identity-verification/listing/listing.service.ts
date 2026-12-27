@@ -3,6 +3,7 @@ import { HouseholdType, IdentityVerificationStatus, ListingStatus, ListingType, 
 import { Prisma } from '../../../../generated/prisma/client'
 import { prisma } from '../../../lib/prisma'
 import { HttpError } from '../../../utils/httpError'
+import { canCreateListing } from './listing.permissions'
 import {
     createListingSchema,
     favoriteQuerySchema,
@@ -266,6 +267,7 @@ const createListing = async (hostId: string, input: CreateListingInput) => {
         where: { id: hostId },
         select: {
             status: true,
+            roles: true,
             identityVerifications: {
                 where: { status: IdentityVerificationStatus.VERIFIED },
                 select: { id: true },
@@ -276,6 +278,9 @@ const createListing = async (hostId: string, input: CreateListingInput) => {
 
     if (!host || host.status !== UserStatus.ACTIVE || host.identityVerifications.length === 0) {
         throw new HttpError(httpStatus.FORBIDDEN, 'An active, identity-verified account is required to post a listing')
+    }
+    if (!canCreateListing(host.roles, input.type)) {
+        throw new HttpError(httpStatus.FORBIDDEN, 'Landlord access is required to post an entire unit')
     }
 
     const { images, ...listing } = input

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { HouseholdType, ListingType } from '../../../../generated/prisma/enums'
+import { HouseholdType, ListingType, Role } from '../../../../generated/prisma/enums'
+import { canCreateListing } from './listing.permissions'
 import {
     createListingSchema,
     favoriteQuerySchema,
@@ -54,5 +55,11 @@ describe('listing request validation', () => {
         assert.deepEqual(favoriteQuerySchema.parse({}), { page: 1, limit: 10 })
         assert.equal(favoriteQuerySchema.safeParse({ limit: 101 }).success, false)
         assert.equal(listingIdSchema.safeParse({ id: 'not-a-uuid' }).success, false)
+    })
+
+    it('allows tenant-hosted roommate listings but requires landlord access for entire units', () => {
+        assert.equal(canCreateListing([Role.TENANT], ListingType.ROOMMATE), true)
+        assert.equal(canCreateListing([Role.TENANT], ListingType.ENTIRE_UNIT), false)
+        assert.equal(canCreateListing([Role.LANDLORD, Role.TENANT], ListingType.ENTIRE_UNIT), true)
     })
 })
