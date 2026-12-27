@@ -1,4 +1,5 @@
 import { Role } from "../../../generated/prisma/browser"
+import type { AccountType } from './auth.roles'
 
 export interface ILoginUserPayload {
     email: string
@@ -11,6 +12,7 @@ export interface IRegisterUserPayload {
     password: string
     phone?: string
     whatsappPhone?: string
+    accountType?: AccountType
 }
 
 export interface IRequestUser {
@@ -18,8 +20,10 @@ export interface IRequestUser {
     email: string
     name: string
     role: Role
+    roles: Role[]
 }
 
 export interface IGoogleTokenPayload {
     idToken: string;
+    accountType?: AccountType
 }

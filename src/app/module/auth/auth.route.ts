@@ -12,6 +12,11 @@ router.get(
     auth(Role.ADMIN, Role.LANDLORD, Role.TENANT),
     AuthController.getMe,
 );
+router.post(
+    '/become-landlord',
+    auth(Role.TENANT, Role.LANDLORD),
+    AuthController.becomeLandlord,
+);
 router.post('/refresh-token', AuthController.refreshToken);
 router.post('/google', AuthController.googleLogin);
 

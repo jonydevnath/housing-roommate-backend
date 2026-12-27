@@ -10,7 +10,7 @@ model User {
   avatarUrl       String?
   phone           String
   whatsappPhone   String
-  role            Role         @default(TENANT)
+  roles           Role[]       @default([TENANT])
   status          UserStatus   @default(PENDING_REVIEW)
   cityId          String?
   reviewedById    String?

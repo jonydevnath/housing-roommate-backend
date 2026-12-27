@@ -6,6 +6,7 @@ import { prisma } from "../lib/prisma";
 import { catchAsync } from "../utils/catchAsync";
 import { HttpError } from "../utils/httpError";
 import { jwtUtils } from "../utils/jwt";
+import { getPrimaryRole } from "../module/auth/auth.roles";
 
 declare global {
     namespace Express {
@@ -15,6 +16,7 @@ declare global {
                 name: string;
                 userId: string;
                 role: Role;
+                roles: Role[];
             }
         }
     }
@@ -41,22 +43,14 @@ export const auth = (...requiredRoles: Role[]) => {
             throw new HttpError(401, "Invalid access token.");
         }
 
-        const { email, name, userId, role } = verifiedToken.data as JwtPayload;
-        if (typeof email !== "string" || typeof name !== "string" || typeof userId !== "string") {
+        const { userId } = verifiedToken.data as JwtPayload;
+        if (typeof userId !== "string") {
             throw new HttpError(401, "Invalid access token.");
         }
 
-        if (requiredRoles.length && !requiredRoles.includes(role)) {
-            throw new HttpError(403, "Forbidden. You don't have permission to access this resource.");
-        }
-
         const user = await prisma.user.findUnique({
-            where: {
-                id: userId,
-                email,
-                name,
-                role
-            }
+            where: { id: userId },
+            select: { id: true, email: true, name: true, roles: true, status: true },
         });
 
         if (!user) {
@@ -67,11 +61,19 @@ export const auth = (...requiredRoles: Role[]) => {
             throw new HttpError(403, "Your account cannot access this resource.");
         }
 
+        if (
+            user.roles.length === 0
+            || (requiredRoles.length && !user.roles.some((role) => requiredRoles.includes(role)))
+        ) {
+            throw new HttpError(403, "Forbidden. You don't have permission to access this resource.");
+        }
+
         req.user = {
-            email,
-            name,
-            userId,
-            role
+            email: user.email,
+            name: user.name,
+            userId: user.id,
+            role: getPrimaryRole(user.roles),
+            roles: user.roles,
         }
 
         next();

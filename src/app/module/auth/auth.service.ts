@@ -1,10 +1,13 @@
 import bcrypt from 'bcrypt'
 import type { JwtPayload, SignOptions } from 'jsonwebtoken'
-import { AuthProvider, Role, UserStatus } from '../../../generated/prisma/enums'
+import httpStatus from 'http-status'
+import { AuthProvider, IdentityVerificationStatus, Role, UserStatus } from '../../../generated/prisma/enums'
 import config from '../../config'
 import { googleClient } from '../../lib/googleAuth'
 import { prisma } from '../../lib/prisma'
+import { HttpError } from '../../utils/httpError'
 import { jwtUtils } from '../../utils/jwt'
+import { addRole, canBecomeLandlord, getPrimaryRole, initialRolesForAccountType } from './auth.roles'
 import {
     IGoogleTokenPayload,
     ILoginUserPayload,
@@ -19,7 +22,7 @@ const publicUserSelect = {
     avatarUrl: true,
     phone: true,
     whatsappPhone: true,
-    role: true,
+    roles: true,
     status: true,
     cityId: true,
     emailVerifiedAt: true,
@@ -27,18 +30,40 @@ const publicUserSelect = {
     updatedAt: true,
 } as const
 
-const createTokens = (payload: JwtPayload) => ({
-    accessToken: jwtUtils.createToken(
-        payload,
-        config.jwt_access_secret,
-        config.jwt_access_expires_in as SignOptions,
-    ),
-    refreshToken: jwtUtils.createToken(
-        payload,
-        config.jwt_refresh_secret,
-        config.jwt_refresh_expires_in as SignOptions,
-    ),
+type TokenUser = {
+    id: string
+    name: string
+    email: string
+    roles: Role[]
+}
+
+const presentUser = <T extends { roles: Role[] }>(user: T) => ({
+    ...user,
+    role: getPrimaryRole(user.roles),
 })
+
+const createTokens = (user: TokenUser) => {
+    const payload: JwtPayload = {
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        role: getPrimaryRole(user.roles),
+        roles: user.roles,
+    }
+
+    return {
+        accessToken: jwtUtils.createToken(
+            payload,
+            config.jwt_access_secret,
+            config.jwt_access_expires_in as SignOptions,
+        ),
+        refreshToken: jwtUtils.createToken(
+            payload,
+            config.jwt_refresh_secret,
+            config.jwt_refresh_expires_in as SignOptions,
+        ),
+    }
+}
 
 const registerUser = async (payload: IRegisterUserPayload) => {
     const { name, password } = payload
@@ -55,21 +80,16 @@ const registerUser = async (payload: IRegisterUserPayload) => {
             passwordHash: await bcrypt.hash(password, 8),
             phone: payload.phone ?? '',
             whatsappPhone: payload.whatsappPhone ?? '',
-            role: Role.TENANT,
+            roles: initialRolesForAccountType(payload.accountType ?? Role.TENANT),
             status: UserStatus.PENDING_REVIEW,
             authProvider: AuthProvider.CREDENTIAL,
         },
         select: publicUserSelect,
     })
 
-    const tokens = createTokens({
-        userId: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-    })
+    const tokens = createTokens(user)
 
-    return { user, ...tokens }
+    return { user: presentUser(user), ...tokens }
 }
 
 const loginUser = async (payload: ILoginUserPayload) => {
@@ -88,12 +108,7 @@ const loginUser = async (payload: ILoginUserPayload) => {
         throw new Error('Invalid credentials')
     }
 
-    return createTokens({
-        userId: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-    })
+    return createTokens(user)
 }
 
 const getMe = async (requestUser: IRequestUser) => {
@@ -106,7 +121,7 @@ const getMe = async (requestUser: IRequestUser) => {
         throw new Error('User not found')
     }
 
-    return user
+    return presentUser(user)
 }
 
 const refreshToken = async (token: string) => {
@@ -127,12 +142,7 @@ const refreshToken = async (token: string) => {
         throw new Error('User is inactive or not found')
     }
 
-    return createTokens({
-        userId: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-    })
+    return createTokens(user)
 }
 
 const googleLogin = async (payload: IGoogleTokenPayload) => {
@@ -181,7 +191,7 @@ const googleLogin = async (payload: IGoogleTokenPayload) => {
                     authProvider: AuthProvider.GOOGLE,
                     emailVerifiedAt: new Date(),
                     avatarUrl: googlePayload.picture,
-                    role: Role.TENANT,
+                    roles: initialRolesForAccountType(payload.accountType ?? Role.TENANT),
                 },
             })
     }
@@ -190,15 +200,48 @@ const googleLogin = async (payload: IGoogleTokenPayload) => {
         throw new Error('User is inactive or not found')
     }
 
-    const tokens = createTokens({
-        userId: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-    })
+    const tokens = createTokens(user)
 
     return tokens
 }
+
+const becomeLandlord = async (userId: string) => prisma.$transaction(async (transaction) => {
+    const user = await transaction.user.findUnique({
+        where: { id: userId },
+        select: {
+            ...publicUserSelect,
+            identityVerifications: {
+                where: { status: IdentityVerificationStatus.VERIFIED },
+                select: { id: true },
+                take: 1,
+            },
+        },
+    })
+
+    if (!user) {
+        throw new HttpError(httpStatus.NOT_FOUND, 'User not found')
+    }
+    if (!canBecomeLandlord(user.status, user.identityVerifications.length > 0)) {
+        throw new HttpError(
+            httpStatus.FORBIDDEN,
+            'An active, identity-verified account is required for landlord access',
+        )
+    }
+
+    const { identityVerifications, ...userDetails } = user
+    const updatedUser = user.roles.includes(Role.LANDLORD)
+        ? userDetails
+        : await transaction.user.update({
+            where: { id: userId },
+            data: { roles: addRole(user.roles, Role.LANDLORD) },
+            select: publicUserSelect,
+        })
+
+    return {
+        user: presentUser(updatedUser),
+        ...createTokens(updatedUser),
+    }
+})
 
 export const AuthService = {
     registerUser,
@@ -206,4 +249,5 @@ export const AuthService = {
     getMe,
     refreshToken,
     googleLogin,
+    becomeLandlord,
 }

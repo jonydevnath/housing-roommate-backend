@@ -1,0 +1,11 @@
+ALTER TABLE "User" ALTER COLUMN "role" DROP DEFAULT;
+
+ALTER TABLE "User"
+ALTER COLUMN "role" TYPE "Role"[]
+USING CASE
+  WHEN "role" = 'LANDLORD'::"Role" THEN ARRAY['LANDLORD'::"Role", 'TENANT'::"Role"]
+  ELSE ARRAY["role"]::"Role"[]
+END;
+
+ALTER TABLE "User" RENAME COLUMN "role" TO "roles";
+ALTER TABLE "User" ALTER COLUMN "roles" SET DEFAULT ARRAY['TENANT'::"Role"];
