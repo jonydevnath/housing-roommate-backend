@@ -6,6 +6,7 @@ import config from './app/config'
 import { globalErrorHandler } from './app/middleware/globalErrorHandler'
 import { notFound } from './app/middleware/notFound'
 import { AuthRoutes } from './app/module/auth/auth.route'
+import { DiditWebhookRoutes, IdentityVerificationRoutes } from './app/module/identity-verification/identity-verification.route'
 import { ListingRoutes } from './app/module/identity-verification/listing/listing.route'
 // import { AuthRoutes } from './app/module/auth/auth.route'
 
@@ -18,6 +19,12 @@ app.use(
     }),
 )
 
+app.use(
+    '/api/v1/webhooks/didit',
+    express.raw({ type: 'application/json', limit: '5mb' }),
+    DiditWebhookRoutes,
+)
+
 // Enable URL-encoded form data parsing
 app.use(express.urlencoded({ extended: true }))
 
@@ -26,6 +33,7 @@ app.use(express.json())
 app.use(cookieParser())
 
 app.use('/api/v1/auth', AuthRoutes)
+app.use('/api/v1/identity-verifications', IdentityVerificationRoutes)
 app.use('/api/v1/listings', ListingRoutes)
 
 // Basic route

@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/src/server.js",
-    "test": "node --import tsx --test src/app/module/identity-verification/listing/listing.validation.test.ts"
+    "test": "node --import tsx --test src/app/module/identity-verification/listing/listing.validation.test.ts src/app/module/identity-verification/identity-verification.validation.test.ts"
   },
   "keywords": [],
   "author": "",

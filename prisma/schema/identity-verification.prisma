@@ -3,6 +3,9 @@ model IdentityVerification {
   userId            String
   provider          VerificationProvider       @default(DIDIT)
   providerReference String?                    @unique
+  hostedUrl         String?
+  expiresAt         DateTime?
+  lastEventAt       DateTime?
   status            IdentityVerificationStatus @default(PENDING)
   verifiedName      String?
   verifiedAt        DateTime?
