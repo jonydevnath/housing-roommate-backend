@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { HouseholdType, ListingType, Role } from '../../../../generated/prisma/enums'
+import {
+    HouseholdType,
+    ListingType,
+    Role,
+} from '../../../../generated/prisma/enums'
 import { canCreateListing } from './listing.permissions'
 import {
     createListingSchema,
@@ -24,16 +28,29 @@ const validListing = {
 describe('listing request validation', () => {
     it('accepts the family and bachelor audiences with valid listing details', () => {
         for (const audience of [HouseholdType.FAMILY, HouseholdType.BACHELOR]) {
-            assert.equal(createListingSchema.safeParse({ ...validListing, audience }).success, true)
+            assert.equal(
+                createListingSchema.safeParse({ ...validListing, audience })
+                    .success,
+                true,
+            )
         }
     })
 
     it('rejects invalid rent values and non-Google Maps links', () => {
-        assert.equal(createListingSchema.safeParse({ ...validListing, monthlyRent: '-1' }).success, false)
-        assert.equal(createListingSchema.safeParse({
-            ...validListing,
-            googleMapsUrl: 'https://example.com/flat',
-        }).success, false)
+        assert.equal(
+            createListingSchema.safeParse({
+                ...validListing,
+                monthlyRent: '-1',
+            }).success,
+            false,
+        )
+        assert.equal(
+            createListingSchema.safeParse({
+                ...validListing,
+                googleMapsUrl: 'https://example.com/flat',
+            }).success,
+            false,
+        )
     })
 
     it('defaults public browsing to page one and ten results', () => {
@@ -47,19 +64,41 @@ describe('listing request validation', () => {
     })
 
     it('rejects reversed rent ranges and empty listing updates', () => {
-        assert.equal(listingQuerySchema.safeParse({ minRent: '30000', maxRent: '20000' }).success, false)
+        assert.equal(
+            listingQuerySchema.safeParse({ minRent: '30000', maxRent: '20000' })
+                .success,
+            false,
+        )
         assert.equal(updateListingSchema.safeParse({}).success, false)
     })
 
     it('validates paginated favorites and listing IDs', () => {
         assert.deepEqual(favoriteQuerySchema.parse({}), { page: 1, limit: 10 })
-        assert.equal(favoriteQuerySchema.safeParse({ limit: 101 }).success, false)
-        assert.equal(listingIdSchema.safeParse({ id: 'not-a-uuid' }).success, false)
+        assert.equal(
+            favoriteQuerySchema.safeParse({ limit: 101 }).success,
+            false,
+        )
+        assert.equal(
+            listingIdSchema.safeParse({ id: 'not-a-uuid' }).success,
+            false,
+        )
     })
 
     it('allows tenant-hosted roommate listings but requires landlord access for entire units', () => {
-        assert.equal(canCreateListing([Role.TENANT], ListingType.ROOMMATE), true)
-        assert.equal(canCreateListing([Role.TENANT], ListingType.ENTIRE_UNIT), false)
-        assert.equal(canCreateListing([Role.LANDLORD, Role.TENANT], ListingType.ENTIRE_UNIT), true)
+        assert.equal(
+            canCreateListing([Role.TENANT], ListingType.ROOMMATE),
+            true,
+        )
+        assert.equal(
+            canCreateListing([Role.TENANT], ListingType.ENTIRE_UNIT),
+            false,
+        )
+        assert.equal(
+            canCreateListing(
+                [Role.LANDLORD, Role.TENANT],
+                ListingType.ENTIRE_UNIT,
+            ),
+            true,
+        )
     })
 })

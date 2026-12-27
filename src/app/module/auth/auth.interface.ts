@@ -1,4 +1,4 @@
-import { Role } from "../../../generated/prisma/browser"
+import type { Role } from '../../../generated/prisma/browser'
 import type { AccountType } from './auth.roles'
 
 export interface ILoginUserPayload {
@@ -24,6 +24,6 @@ export interface IRequestUser {
 }
 
 export interface IGoogleTokenPayload {
-    idToken: string;
+    idToken: string
     accountType?: AccountType
 }

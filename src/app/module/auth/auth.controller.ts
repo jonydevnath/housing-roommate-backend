@@ -1,4 +1,4 @@
-import { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 import httpStatus from 'http-status'
 import { catchAsync } from '../../utils/catchAsync'
 import { HttpError } from '../../utils/httpError'
@@ -6,24 +6,31 @@ import { sendResponse } from '../../utils/sendResponse'
 import { AuthService } from './auth.service'
 import { googleLoginSchema, registerUserSchema } from './auth.validation'
 
-const setAuthCookies = (res: Response, accessToken: string, refreshToken: string) => {
-    res.cookie("accessToken", accessToken, {
+const setAuthCookies = (
+    res: Response,
+    accessToken: string,
+    refreshToken: string,
+) => {
+    res.cookie('accessToken', accessToken, {
         httpOnly: true,
         secure: false,
-        sameSite: "none",
-        maxAge: 1000 * 60 * 60 * 24
+        sameSite: 'none',
+        maxAge: 1000 * 60 * 60 * 24,
     })
-    res.cookie("refreshToken", refreshToken, {
+    res.cookie('refreshToken', refreshToken, {
         httpOnly: true,
         secure: false,
-        sameSite: "none",
-        maxAge: 1000 * 60 * 60 * 24 * 7
+        sameSite: 'none',
+        maxAge: 1000 * 60 * 60 * 24 * 7,
     })
 }
 
 const getRequestUser = (req: Request) => {
     if (!req.user) {
-        throw new HttpError(httpStatus.UNAUTHORIZED, 'Authentication is required')
+        throw new HttpError(
+            httpStatus.UNAUTHORIZED,
+            'Authentication is required',
+        )
     }
     return req.user
 }
@@ -61,7 +68,7 @@ const loginUser = catchAsync(async (req: Request, res: Response) => {
         message: 'User logged in successfully',
         data: {
             accessToken,
-            refreshToken
+            refreshToken,
         },
     })
 })
@@ -123,7 +130,6 @@ const becomeLandlord = catchAsync(async (req: Request, res: Response) => {
         data: result,
     })
 })
-
 
 export const AuthController = {
     registerUser,

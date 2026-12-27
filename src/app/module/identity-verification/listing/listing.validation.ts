@@ -1,17 +1,35 @@
-import { HouseholdType, ListingImageType, ListingStatus, ListingType } from '../../../../generated/prisma/enums'
 import { z } from 'zod'
+import {
+    HouseholdType,
+    ListingImageType,
+    ListingStatus,
+    ListingType,
+} from '../../../../generated/prisma/enums'
 
-const money = z.union([
-    z.string().trim(),
-    z.number().finite().transform(String),
-]).refine((value) => /^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(value) && Number(value) > 0, {
-    message: 'Enter a positive amount with up to two decimal places',
-})
+const money = z
+    .union([z.string().trim(), z.number().finite().transform(String)])
+    .refine(
+        (value) =>
+            /^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(value) &&
+            Number(value) > 0,
+        {
+            message: 'Enter a positive amount with up to two decimal places',
+        },
+    )
 
-const googleMapsUrl = z.string().url().refine((value) => {
-    const hostname = URL.canParse(value) ? new URL(value).hostname : ''
-    return ['google.com', 'www.google.com', 'maps.google.com', 'maps.app.goo.gl', 'goo.gl'].includes(hostname)
-}, 'Enter a Google Maps link')
+const googleMapsUrl = z
+    .string()
+    .url()
+    .refine((value) => {
+        const hostname = URL.canParse(value) ? new URL(value).hostname : ''
+        return [
+            'google.com',
+            'www.google.com',
+            'maps.google.com',
+            'maps.app.goo.gl',
+            'goo.gl',
+        ].includes(hostname)
+    }, 'Enter a Google Maps link')
 
 const listingFields = {
     cityId: z.string().uuid(),
@@ -28,19 +46,32 @@ const listingFields = {
     availableFrom: z.coerce.date().nullable().optional(),
 }
 
-export const createListingSchema = z.object({
-    ...listingFields,
-    images: z.array(z.object({
-        url: z.string().url(),
-        category: z.enum(ListingImageType).optional(),
-        position: z.number().int().min(0).optional(),
-    }).strict()).max(20).optional(),
-}).strict()
+export const createListingSchema = z
+    .object({
+        ...listingFields,
+        images: z
+            .array(
+                z
+                    .object({
+                        url: z.string().url(),
+                        category: z.enum(ListingImageType).optional(),
+                        position: z.number().int().min(0).optional(),
+                    })
+                    .strict(),
+            )
+            .max(20)
+            .optional(),
+    })
+    .strict()
 
-export const updateListingSchema = z.object(listingFields)
+export const updateListingSchema = z
+    .object(listingFields)
     .partial()
     .strict()
-    .refine((value) => Object.keys(value).length > 0, 'Provide at least one listing field to update')
+    .refine(
+        (value) => Object.keys(value).length > 0,
+        'Provide at least one listing field to update',
+    )
 
 const listingQueryFields = {
     page: z.coerce.number().int().min(1).default(1),
@@ -56,36 +87,56 @@ const listingQueryFields = {
 }
 
 const rentRangeIsValid = (value: { minRent?: string; maxRent?: string }) =>
-    !value.minRent || !value.maxRent || Number(value.minRent) <= Number(value.maxRent)
+    !value.minRent ||
+    !value.maxRent ||
+    Number(value.minRent) <= Number(value.maxRent)
 
-export const listingQuerySchema = z.object(listingQueryFields).strict().refine(
-    rentRangeIsValid,
-    { path: ['maxRent'], message: 'maxRent must be greater than or equal to minRent' },
-)
+export const listingQuerySchema = z
+    .object(listingQueryFields)
+    .strict()
+    .refine(rentRangeIsValid, {
+        path: ['maxRent'],
+        message: 'maxRent must be greater than or equal to minRent',
+    })
 
-export const listingIdSchema = z.object({
-    id: z.string().uuid(),
-}).strict()
+export const listingIdSchema = z
+    .object({
+        id: z.string().uuid(),
+    })
+    .strict()
 
-export const reviewListingSchema = z.object({
-    status: z.enum([ListingStatus.ACTIVE, ListingStatus.REJECTED, ListingStatus.SUSPENDED]),
-    note: z.string().trim().max(1000).optional(),
-}).strict()
+export const reviewListingSchema = z
+    .object({
+        status: z.enum([
+            ListingStatus.ACTIVE,
+            ListingStatus.REJECTED,
+            ListingStatus.SUSPENDED,
+        ]),
+        note: z.string().trim().max(1000).optional(),
+    })
+    .strict()
 
-export const myListingsQuerySchema = z.object({
-    ...listingQueryFields,
-    status: z.enum(ListingStatus).optional(),
-}).strict().refine(
-    rentRangeIsValid,
-    { path: ['maxRent'], message: 'maxRent must be greater than or equal to minRent' },
-)
+export const myListingsQuerySchema = z
+    .object({
+        ...listingQueryFields,
+        status: z.enum(ListingStatus).optional(),
+    })
+    .strict()
+    .refine(rentRangeIsValid, {
+        path: ['maxRent'],
+        message: 'maxRent must be greater than or equal to minRent',
+    })
 
-export const reviewQueueQuerySchema = z.object({
-    page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(10),
-}).strict()
+export const reviewQueueQuerySchema = z
+    .object({
+        page: z.coerce.number().int().min(1).default(1),
+        limit: z.coerce.number().int().min(1).max(100).default(10),
+    })
+    .strict()
 
-export const favoriteQuerySchema = z.object({
-    page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(10),
-}).strict()
+export const favoriteQuerySchema = z
+    .object({
+        page: z.coerce.number().int().min(1).default(1),
+        limit: z.coerce.number().int().min(1).max(100).default(10),
+    })
+    .strict()

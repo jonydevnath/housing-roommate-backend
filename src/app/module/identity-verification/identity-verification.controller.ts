@@ -1,4 +1,4 @@
-import { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 import httpStatus from 'http-status'
 import { catchAsync } from '../../utils/catchAsync'
 import { HttpError } from '../../utils/httpError'
@@ -7,13 +7,18 @@ import { IdentityVerificationService } from './identity-verification.service'
 
 const getUserId = (req: Request) => {
     if (!req.user) {
-        throw new HttpError(httpStatus.UNAUTHORIZED, 'Authentication is required')
+        throw new HttpError(
+            httpStatus.UNAUTHORIZED,
+            'Authentication is required',
+        )
     }
     return req.user.userId
 }
 
 const startVerification = catchAsync(async (req: Request, res: Response) => {
-    const result = await IdentityVerificationService.startVerification(getUserId(req))
+    const result = await IdentityVerificationService.startVerification(
+        getUserId(req),
+    )
     sendResponse(res, {
         statusCode: httpStatus.OK,
         success: true,
@@ -25,7 +30,9 @@ const startVerification = catchAsync(async (req: Request, res: Response) => {
 })
 
 const getMyVerification = catchAsync(async (req: Request, res: Response) => {
-    const result = await IdentityVerificationService.getMyVerification(getUserId(req))
+    const result = await IdentityVerificationService.getMyVerification(
+        getUserId(req),
+    )
     sendResponse(res, {
         statusCode: httpStatus.OK,
         success: true,
@@ -36,7 +43,10 @@ const getMyVerification = catchAsync(async (req: Request, res: Response) => {
 
 const diditWebhook = catchAsync(async (req: Request, res: Response) => {
     if (!Buffer.isBuffer(req.body)) {
-        throw new HttpError(httpStatus.BAD_REQUEST, 'Expected a raw JSON webhook body')
+        throw new HttpError(
+            httpStatus.BAD_REQUEST,
+            'Expected a raw JSON webhook body',
+        )
     }
     const result = await IdentityVerificationService.receiveWebhook(req.body, {
         timestamp: req.header('X-Timestamp'),

@@ -1,9 +1,9 @@
-import { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 import httpStatus from 'http-status'
 import { catchAsync } from '../../../utils/catchAsync'
 import { HttpError } from '../../../utils/httpError'
 import { sendResponse } from '../../../utils/sendResponse'
-import { IRequestUser } from '../../auth/auth.interface'
+import type { IRequestUser } from '../../auth/auth.interface'
 import { ListingService } from './listing.service'
 import {
     createListingSchema,
@@ -18,7 +18,10 @@ import {
 
 const getRequestUser = (req: Request): IRequestUser => {
     if (!req.user) {
-        throw new HttpError(httpStatus.UNAUTHORIZED, 'Authentication is required')
+        throw new HttpError(
+            httpStatus.UNAUTHORIZED,
+            'Authentication is required',
+        )
     }
     return req.user
 }

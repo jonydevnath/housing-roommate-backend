@@ -14,15 +14,23 @@ describe('Didit webhook signature canonicalization', () => {
             status: 'Approved',
         }
         const expected = createHmac('sha256', 'test-secret')
-            .update('{"decision":{"name":"Sāra","score":92},"status":"Approved"}', 'utf8')
+            .update(
+                '{"decision":{"name":"Sāra","score":92},"status":"Approved"}',
+                'utf8',
+            )
             .digest('hex')
 
         assert.equal(diditSignature(first, 'test-secret'), expected)
         assert.equal(diditSignature(reordered, 'test-secret'), expected)
-        assert.notEqual(diditSignature({ ...first, status: 'Declined' }, 'test-secret'), expected)
+        assert.notEqual(
+            diditSignature({ ...first, status: 'Declined' }, 'test-secret'),
+            expected,
+        )
         assert.equal(
             diditSignature({ a: 1, A: 2 }, 'test-secret'),
-            createHmac('sha256', 'test-secret').update('{"A":2,"a":1}').digest('hex'),
+            createHmac('sha256', 'test-secret')
+                .update('{"A":2,"a":1}')
+                .digest('hex'),
         )
     })
 })

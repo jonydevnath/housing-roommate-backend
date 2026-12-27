@@ -2,7 +2,10 @@ import { z } from 'zod'
 
 export const diditSessionResponseSchema = z.object({
     session_id: z.string().uuid(),
-    url: z.string().url().refine((value) => value.startsWith('https://')),
+    url: z
+        .string()
+        .url()
+        .refine((value) => value.startsWith('https://')),
     expires_at: z.string().datetime().optional(),
 })
 

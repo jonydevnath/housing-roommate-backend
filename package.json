@@ -7,6 +7,10 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/src/server.js",
+    "lint": "biome lint src",
+    "format": "biome format --write src",
+    "format:check": "biome format src",
+    "check": "biome check src",
     "test": "node --import tsx --test src/app/module/auth/auth.roles.test.ts src/app/module/auth/auth.validation.test.ts src/app/module/identity-verification/listing/listing.validation.test.ts src/app/module/identity-verification/identity-verification.validation.test.ts"
   },
   "keywords": [],
@@ -14,6 +18,7 @@
   "license": "ISC",
   "type": "module",
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",

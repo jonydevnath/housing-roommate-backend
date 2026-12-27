@@ -10,9 +10,15 @@ describe('auth request validation', () => {
             email: 'test@example.com',
             password: 'password',
         }
-        assert.equal(registerUserSchema.parse(credentials).accountType, Role.TENANT)
         assert.equal(
-            registerUserSchema.parse({ ...credentials, accountType: Role.LANDLORD }).accountType,
+            registerUserSchema.parse(credentials).accountType,
+            Role.TENANT,
+        )
+        assert.equal(
+            registerUserSchema.parse({
+                ...credentials,
+                accountType: Role.LANDLORD,
+            }).accountType,
             Role.LANDLORD,
         )
     })
@@ -23,7 +29,19 @@ describe('auth request validation', () => {
             email: 'test@example.com',
             password: 'password',
         }
-        assert.equal(registerUserSchema.safeParse({ ...credentials, accountType: Role.ADMIN }).success, false)
-        assert.equal(googleLoginSchema.safeParse({ idToken: 'token', accountType: Role.ADMIN }).success, false)
+        assert.equal(
+            registerUserSchema.safeParse({
+                ...credentials,
+                accountType: Role.ADMIN,
+            }).success,
+            false,
+        )
+        assert.equal(
+            googleLoginSchema.safeParse({
+                idToken: 'token',
+                accountType: Role.ADMIN,
+            }).success,
+            false,
+        )
     })
 })

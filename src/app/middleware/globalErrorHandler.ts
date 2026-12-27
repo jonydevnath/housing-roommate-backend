@@ -1,8 +1,8 @@
-import { NextFunction, Request, Response } from 'express'
+import type { NextFunction, Request, Response } from 'express'
 import httpStatus from 'http-status'
-import { Prisma } from '../../generated/prisma/client'
-import config from '../config';
 import { ZodError } from 'zod'
+import { Prisma } from '../../generated/prisma/client'
+import config from '../config'
 import { HttpError } from '../utils/httpError'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -32,7 +32,8 @@ export const globalErrorHandler = async (
         }))
     } else if (err instanceof Prisma.PrismaClientValidationError) {
         statusCode = httpStatus.BAD_REQUEST
-        errorMessage = 'You have provided incorrect field type or missing fields'
+        errorMessage =
+            'You have provided incorrect field type or missing fields'
     } else if (err instanceof Prisma.PrismaClientKnownRequestError) {
         if (err.code === 'P2002') {
             statusCode = httpStatus.CONFLICT

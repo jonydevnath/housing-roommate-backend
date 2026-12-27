@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { Role, UserStatus } from '../../../generated/prisma/enums'
-import { addRole, canBecomeLandlord, getPrimaryRole, initialRolesForAccountType } from './auth.roles'
+import {
+    addRole,
+    canBecomeLandlord,
+    getPrimaryRole,
+    initialRolesForAccountType,
+} from './auth.roles'
 
 describe('account roles', () => {
     it('gives landlord signups both renter and host capabilities', () => {
-        assert.deepEqual(initialRolesForAccountType(Role.LANDLORD), [Role.LANDLORD, Role.TENANT])
+        assert.deepEqual(initialRolesForAccountType(Role.LANDLORD), [
+            Role.LANDLORD,
+            Role.TENANT,
+        ])
         assert.deepEqual(initialRolesForAccountType(Role.TENANT), [Role.TENANT])
     })
 

@@ -1,19 +1,30 @@
 import bcrypt from 'bcrypt'
-import type { JwtPayload, SignOptions } from 'jsonwebtoken'
 import httpStatus from 'http-status'
-import { AuthProvider, IdentityVerificationStatus, Role, UserStatus } from '../../../generated/prisma/enums'
+import type { TokenPayload } from 'google-auth-library'
+import type { JwtPayload, SignOptions } from 'jsonwebtoken'
+import {
+    AuthProvider,
+    IdentityVerificationStatus,
+    Role,
+    UserStatus,
+} from '../../../generated/prisma/enums'
 import config from '../../config'
 import { googleClient } from '../../lib/googleAuth'
 import { prisma } from '../../lib/prisma'
 import { HttpError } from '../../utils/httpError'
 import { jwtUtils } from '../../utils/jwt'
-import { addRole, canBecomeLandlord, getPrimaryRole, initialRolesForAccountType } from './auth.roles'
-import {
+import type {
     IGoogleTokenPayload,
     ILoginUserPayload,
     IRegisterUserPayload,
     IRequestUser,
 } from './auth.interface'
+import {
+    addRole,
+    canBecomeLandlord,
+    getPrimaryRole,
+    initialRolesForAccountType,
+} from './auth.roles'
 
 const publicUserSelect = {
     id: true,
@@ -80,7 +91,9 @@ const registerUser = async (payload: IRegisterUserPayload) => {
             passwordHash: await bcrypt.hash(password, 8),
             phone: payload.phone ?? '',
             whatsappPhone: payload.whatsappPhone ?? '',
-            roles: initialRolesForAccountType(payload.accountType ?? Role.TENANT),
+            roles: initialRolesForAccountType(
+                payload.accountType ?? Role.TENANT,
+            ),
             status: UserStatus.PENDING_REVIEW,
             authProvider: AuthProvider.CREDENTIAL,
         },
@@ -100,11 +113,17 @@ const loginUser = async (payload: ILoginUserPayload) => {
         throw new Error('User not found')
     }
 
-    if (user.status === UserStatus.BLOCKED || user.status === UserStatus.DELETED) {
+    if (
+        user.status === UserStatus.BLOCKED ||
+        user.status === UserStatus.DELETED
+    ) {
         throw new Error('User is inactive or not found')
     }
 
-    if (!user.passwordHash || !(await bcrypt.compare(payload.password, user.passwordHash))) {
+    if (
+        !user.passwordHash ||
+        !(await bcrypt.compare(payload.password, user.passwordHash))
+    ) {
         throw new Error('Invalid credentials')
     }
 
@@ -127,8 +146,16 @@ const getMe = async (requestUser: IRequestUser) => {
 const refreshToken = async (token: string) => {
     const verified = jwtUtils.verifyToken(token, config.jwt_refresh_secret)
 
-    if (!verified.success || !verified.data || typeof verified.data === 'string') {
-        throw new Error(config.node_env === 'development' ? verified.error : 'Invalid refresh token')
+    if (
+        !verified.success ||
+        !verified.data ||
+        typeof verified.data === 'string'
+    ) {
+        throw new Error(
+            config.node_env === 'development'
+                ? verified.error
+                : 'Invalid refresh token',
+        )
     }
 
     const payload = verified.data as JwtPayload
@@ -138,7 +165,11 @@ const refreshToken = async (token: string) => {
 
     const user = await prisma.user.findUnique({ where: { id: payload.userId } })
 
-    if (!user || user.status === UserStatus.BLOCKED || user.status === UserStatus.DELETED) {
+    if (
+        !user ||
+        user.status === UserStatus.BLOCKED ||
+        user.status === UserStatus.DELETED
+    ) {
         throw new Error('User is inactive or not found')
     }
 
@@ -146,7 +177,7 @@ const refreshToken = async (token: string) => {
 }
 
 const googleLogin = async (payload: IGoogleTokenPayload) => {
-    let googlePayload
+    let googlePayload: TokenPayload | undefined
     try {
         const ticket = await googleClient.verifyIdToken({
             idToken: payload.idToken,
@@ -157,46 +188,63 @@ const googleLogin = async (payload: IGoogleTokenPayload) => {
         throw new Error('Failed to verify Google token')
     }
 
-    if (!googlePayload?.email || !googlePayload.name || googlePayload.email_verified !== true) {
+    if (
+        !googlePayload?.email ||
+        !googlePayload.name ||
+        googlePayload.email_verified !== true
+    ) {
         throw new Error('Google token must contain a verified email and name')
     }
 
     const email = googlePayload.email.trim().toLowerCase()
-    let user = await prisma.user.findUnique({ where: { googleId: googlePayload.sub } })
+    let user = await prisma.user.findUnique({
+        where: { googleId: googlePayload.sub },
+    })
 
     if (!user) {
         const existingUser = await prisma.user.findUnique({ where: { email } })
 
-        if (existingUser?.googleId && existingUser.googleId !== googlePayload.sub) {
-            throw new Error('This account is linked to a different Google account')
+        if (
+            existingUser?.googleId &&
+            existingUser.googleId !== googlePayload.sub
+        ) {
+            throw new Error(
+                'This account is linked to a different Google account',
+            )
         }
 
         user = existingUser
             ? await prisma.user.update({
-                where: { id: existingUser.id },
-                data: {
-                    googleId: googlePayload.sub,
-                    authProvider: AuthProvider.GOOGLE,
-                    emailVerifiedAt: existingUser.emailVerifiedAt ?? new Date(),
-                    avatarUrl: googlePayload.picture ?? undefined,
-                },
-            })
+                  where: { id: existingUser.id },
+                  data: {
+                      googleId: googlePayload.sub,
+                      authProvider: AuthProvider.GOOGLE,
+                      emailVerifiedAt:
+                          existingUser.emailVerifiedAt ?? new Date(),
+                      avatarUrl: googlePayload.picture ?? undefined,
+                  },
+              })
             : await prisma.user.create({
-                data: {
-                    name: googlePayload.name,
-                    email,
-                    phone: '',
-                    whatsappPhone: '',
-                    googleId: googlePayload.sub,
-                    authProvider: AuthProvider.GOOGLE,
-                    emailVerifiedAt: new Date(),
-                    avatarUrl: googlePayload.picture,
-                    roles: initialRolesForAccountType(payload.accountType ?? Role.TENANT),
-                },
-            })
+                  data: {
+                      name: googlePayload.name,
+                      email,
+                      phone: '',
+                      whatsappPhone: '',
+                      googleId: googlePayload.sub,
+                      authProvider: AuthProvider.GOOGLE,
+                      emailVerifiedAt: new Date(),
+                      avatarUrl: googlePayload.picture,
+                      roles: initialRolesForAccountType(
+                          payload.accountType ?? Role.TENANT,
+                      ),
+                  },
+              })
     }
 
-    if (user.status === UserStatus.BLOCKED || user.status === UserStatus.DELETED) {
+    if (
+        user.status === UserStatus.BLOCKED ||
+        user.status === UserStatus.DELETED
+    ) {
         throw new Error('User is inactive or not found')
     }
 
@@ -205,43 +253,49 @@ const googleLogin = async (payload: IGoogleTokenPayload) => {
     return tokens
 }
 
-const becomeLandlord = async (userId: string) => prisma.$transaction(async (transaction) => {
-    const user = await transaction.user.findUnique({
-        where: { id: userId },
-        select: {
-            ...publicUserSelect,
-            identityVerifications: {
-                where: { status: IdentityVerificationStatus.VERIFIED },
-                select: { id: true },
-                take: 1,
-            },
-        },
-    })
-
-    if (!user) {
-        throw new HttpError(httpStatus.NOT_FOUND, 'User not found')
-    }
-    if (!canBecomeLandlord(user.status, user.identityVerifications.length > 0)) {
-        throw new HttpError(
-            httpStatus.FORBIDDEN,
-            'An active, identity-verified account is required for landlord access',
-        )
-    }
-
-    const { identityVerifications, ...userDetails } = user
-    const updatedUser = user.roles.includes(Role.LANDLORD)
-        ? userDetails
-        : await transaction.user.update({
+const becomeLandlord = async (userId: string) =>
+    prisma.$transaction(async (transaction) => {
+        const user = await transaction.user.findUnique({
             where: { id: userId },
-            data: { roles: addRole(user.roles, Role.LANDLORD) },
-            select: publicUserSelect,
+            select: {
+                ...publicUserSelect,
+                identityVerifications: {
+                    where: { status: IdentityVerificationStatus.VERIFIED },
+                    select: { id: true },
+                    take: 1,
+                },
+            },
         })
 
-    return {
-        user: presentUser(updatedUser),
-        ...createTokens(updatedUser),
-    }
-})
+        if (!user) {
+            throw new HttpError(httpStatus.NOT_FOUND, 'User not found')
+        }
+        if (
+            !canBecomeLandlord(
+                user.status,
+                user.identityVerifications.length > 0,
+            )
+        ) {
+            throw new HttpError(
+                httpStatus.FORBIDDEN,
+                'An active, identity-verified account is required for landlord access',
+            )
+        }
+
+        const { identityVerifications, ...userDetails } = user
+        const updatedUser = user.roles.includes(Role.LANDLORD)
+            ? userDetails
+            : await transaction.user.update({
+                  where: { id: userId },
+                  data: { roles: addRole(user.roles, Role.LANDLORD) },
+                  select: publicUserSelect,
+              })
+
+        return {
+            user: presentUser(updatedUser),
+            ...createTokens(updatedUser),
+        }
+    })
 
 export const AuthService = {
     registerUser,

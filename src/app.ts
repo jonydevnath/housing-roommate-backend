@@ -1,13 +1,17 @@
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
-import express, { Application, Request, Response } from 'express'
-import httpStatus from "http-status"
+import express, { type Application, type Request, type Response } from 'express'
+import httpStatus from 'http-status'
 import config from './app/config'
 import { globalErrorHandler } from './app/middleware/globalErrorHandler'
 import { notFound } from './app/middleware/notFound'
 import { AuthRoutes } from './app/module/auth/auth.route'
-import { DiditWebhookRoutes, IdentityVerificationRoutes } from './app/module/identity-verification/identity-verification.route'
+import {
+    DiditWebhookRoutes,
+    IdentityVerificationRoutes,
+} from './app/module/identity-verification/identity-verification.route'
 import { ListingRoutes } from './app/module/identity-verification/listing/listing.route'
+
 // import { AuthRoutes } from './app/module/auth/auth.route'
 
 const app: Application = express()

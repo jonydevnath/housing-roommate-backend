@@ -1,7 +1,7 @@
-import dotenv from "dotenv";
-import path from "path";
+import dotenv from 'dotenv'
+import path from 'path'
 
-dotenv.config({ path: path.join(process.cwd(), ".env") });
+dotenv.config({ path: path.join(process.cwd(), '.env') })
 
 export default {
     node_env: process.env.NODE_ENV,
@@ -17,5 +17,5 @@ export default {
     google_client_id: process.env.GOOGLE_CLIENT_ID!,
     didit_api_key: process.env.DIDIT_API_KEY!,
     didit_workflow_id: process.env.DIDIT_WORKFLOW_ID!,
-    didit_webhook_secret: process.env.DIDIT_WEBHOOK_SECRET!
+    didit_webhook_secret: process.env.DIDIT_WEBHOOK_SECRET!,
 }

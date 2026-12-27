@@ -1,14 +1,23 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import httpStatus from 'http-status'
-import { IdentityVerificationStatus, UserStatus } from '../../../generated/prisma/enums'
+import {
+    IdentityVerificationStatus,
+    UserStatus,
+} from '../../../generated/prisma/enums'
 import config from '../../config'
 import { prisma } from '../../lib/prisma'
 import { HttpError } from '../../utils/httpError'
-import { diditSessionResponseSchema, diditWebhookSchema } from './identity-verification.validation'
+import {
+    diditSessionResponseSchema,
+    diditWebhookSchema,
+} from './identity-verification.validation'
 
 const requireDiditConfig = () => {
     if (!config.didit_api_key || !config.didit_workflow_id) {
-        throw new HttpError(httpStatus.SERVICE_UNAVAILABLE, 'Didit session configuration is missing')
+        throw new HttpError(
+            httpStatus.SERVICE_UNAVAILABLE,
+            'Didit session configuration is missing',
+        )
     }
 }
 
@@ -20,16 +29,25 @@ const startVerification = async (userId: string) => {
         select: { id: true, email: true, status: true },
     })
     if (
-        !user
-        || (user.status !== UserStatus.ACTIVE && user.status !== UserStatus.PENDING_REVIEW)
+        !user ||
+        (user.status !== UserStatus.ACTIVE &&
+            user.status !== UserStatus.PENDING_REVIEW)
     ) {
-        throw new HttpError(httpStatus.FORBIDDEN, 'This account cannot start identity verification')
+        throw new HttpError(
+            httpStatus.FORBIDDEN,
+            'This account cannot start identity verification',
+        )
     }
 
     const latestVerification = await prisma.identityVerification.findFirst({
         where: { userId },
         orderBy: { createdAt: 'desc' },
-        select: { status: true, providerReference: true, hostedUrl: true, expiresAt: true },
+        select: {
+            status: true,
+            providerReference: true,
+            hostedUrl: true,
+            expiresAt: true,
+        },
     })
 
     if (latestVerification?.status === IdentityVerificationStatus.VERIFIED) {
@@ -41,9 +59,10 @@ const startVerification = async (userId: string) => {
         }
     }
     if (
-        latestVerification?.status === IdentityVerificationStatus.PENDING
-        && latestVerification.hostedUrl
-        && (!latestVerification.expiresAt || latestVerification.expiresAt > new Date())
+        latestVerification?.status === IdentityVerificationStatus.PENDING &&
+        latestVerification.hostedUrl &&
+        (!latestVerification.expiresAt ||
+            latestVerification.expiresAt > new Date())
     ) {
         return {
             status: latestVerification.status,
@@ -71,24 +90,39 @@ const startVerification = async (userId: string) => {
         })
     } catch (error) {
         if (error instanceof Error && error.name === 'TimeoutError') {
-            throw new HttpError(httpStatus.GATEWAY_TIMEOUT, 'Didit session request timed out')
+            throw new HttpError(
+                httpStatus.GATEWAY_TIMEOUT,
+                'Didit session request timed out',
+            )
         }
-        throw new HttpError(httpStatus.BAD_GATEWAY, 'Could not connect to Didit')
+        throw new HttpError(
+            httpStatus.BAD_GATEWAY,
+            'Could not connect to Didit',
+        )
     }
 
     if (!response.ok) {
-        throw new HttpError(httpStatus.BAD_GATEWAY, 'Didit could not create a verification session')
+        throw new HttpError(
+            httpStatus.BAD_GATEWAY,
+            'Didit could not create a verification session',
+        )
     }
 
     let responseBody: unknown
     try {
         responseBody = await response.json()
     } catch {
-        throw new HttpError(httpStatus.BAD_GATEWAY, 'Didit returned an invalid session response')
+        throw new HttpError(
+            httpStatus.BAD_GATEWAY,
+            'Didit returned an invalid session response',
+        )
     }
     const parsedResponse = diditSessionResponseSchema.safeParse(responseBody)
     if (!parsedResponse.success) {
-        throw new HttpError(httpStatus.BAD_GATEWAY, 'Didit returned an invalid session response')
+        throw new HttpError(
+            httpStatus.BAD_GATEWAY,
+            'Didit returned an invalid session response',
+        )
     }
 
     const session = parsedResponse.data
@@ -102,18 +136,30 @@ const startVerification = async (userId: string) => {
             status: IdentityVerificationStatus.PENDING,
         },
         update: {},
-        select: { userId: true, providerReference: true, status: true, hostedUrl: true },
+        select: {
+            userId: true,
+            providerReference: true,
+            status: true,
+            hostedUrl: true,
+        },
     })
 
     if (verification.userId !== userId) {
-        throw new HttpError(httpStatus.CONFLICT, 'Verification session is already linked to another account')
+        throw new HttpError(
+            httpStatus.CONFLICT,
+            'Verification session is already linked to another account',
+        )
     }
 
     return {
         sessionId: verification.providerReference,
         status: verification.status,
-        alreadyVerified: verification.status === IdentityVerificationStatus.VERIFIED,
-        url: verification.status === IdentityVerificationStatus.PENDING ? verification.hostedUrl : null,
+        alreadyVerified:
+            verification.status === IdentityVerificationStatus.VERIFIED,
+        url:
+            verification.status === IdentityVerificationStatus.PENDING
+                ? verification.hostedUrl
+                : null,
     }
 }
 
@@ -136,9 +182,10 @@ const getMyVerification = async (userId: string) => {
     }
     return {
         ...verification,
-        hostedUrl: verification.status === IdentityVerificationStatus.PENDING
-            ? verification.hostedUrl
-            : null,
+        hostedUrl:
+            verification.status === IdentityVerificationStatus.PENDING
+                ? verification.hostedUrl
+                : null,
     }
 }
 
@@ -148,10 +195,9 @@ const sortKeys = (value: unknown): unknown => {
     }
     if (value !== null && typeof value === 'object') {
         return Object.fromEntries(
-            Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, item]) => [
-                key,
-                sortKeys(item),
-            ]),
+            Object.entries(value)
+                .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+                .map(([key, item]) => [key, sortKeys(item)]),
         )
     }
     return value
@@ -168,7 +214,10 @@ const signaturesMatch = (expected: string, actual: string | undefined) => {
     }
     const expectedBytes = Buffer.from(expected, 'hex')
     const actualBytes = Buffer.from(actual, 'hex')
-    return expectedBytes.length === actualBytes.length && timingSafeEqual(expectedBytes, actualBytes)
+    return (
+        expectedBytes.length === actualBytes.length &&
+        timingSafeEqual(expectedBytes, actualBytes)
+    )
 }
 
 const verifyWebhookSignature = (
@@ -177,27 +226,45 @@ const verifyWebhookSignature = (
     signatures: (string | undefined)[],
 ) => {
     if (!config.didit_webhook_secret) {
-        throw new HttpError(httpStatus.SERVICE_UNAVAILABLE, 'Didit webhook secret is not configured')
+        throw new HttpError(
+            httpStatus.SERVICE_UNAVAILABLE,
+            'Didit webhook secret is not configured',
+        )
     }
     if (!timestamp || !/^\d+$/.test(timestamp)) {
-        throw new HttpError(httpStatus.UNAUTHORIZED, 'Missing or invalid Didit timestamp')
+        throw new HttpError(
+            httpStatus.UNAUTHORIZED,
+            'Missing or invalid Didit timestamp',
+        )
     }
     const sentAt = Number(timestamp)
-    if (!Number.isSafeInteger(sentAt) || Math.abs(Date.now() / 1000 - sentAt) > 300) {
-        throw new HttpError(httpStatus.UNAUTHORIZED, 'Didit webhook timestamp is expired')
+    if (
+        !Number.isSafeInteger(sentAt) ||
+        Math.abs(Date.now() / 1000 - sentAt) > 300
+    ) {
+        throw new HttpError(
+            httpStatus.UNAUTHORIZED,
+            'Didit webhook timestamp is expired',
+        )
     }
 
     const expected = diditSignature(body, config.didit_webhook_secret)
     if (!signatures.some((signature) => signaturesMatch(expected, signature))) {
-        throw new HttpError(httpStatus.UNAUTHORIZED, 'Invalid Didit webhook signature')
+        throw new HttpError(
+            httpStatus.UNAUTHORIZED,
+            'Invalid Didit webhook signature',
+        )
     }
 }
 
-const receiveWebhook = async (rawBody: Buffer, headers: {
-    timestamp?: string
-    signature?: string
-    previousSignature?: string
-}) => {
+const receiveWebhook = async (
+    rawBody: Buffer,
+    headers: {
+        timestamp?: string
+        signature?: string
+        previousSignature?: string
+    },
+) => {
     let body: unknown
     try {
         body = JSON.parse(rawBody.toString('utf8'))
@@ -205,35 +272,42 @@ const receiveWebhook = async (rawBody: Buffer, headers: {
         throw new HttpError(httpStatus.BAD_REQUEST, 'Invalid JSON webhook body')
     }
 
-    verifyWebhookSignature(body, headers.timestamp, [headers.signature, headers.previousSignature])
+    verifyWebhookSignature(body, headers.timestamp, [
+        headers.signature,
+        headers.previousSignature,
+    ])
     const event = diditWebhookSchema.parse(body)
     if (headers.timestamp !== String(event.timestamp)) {
-        throw new HttpError(httpStatus.UNAUTHORIZED, 'Didit webhook timestamp does not match its signed payload')
+        throw new HttpError(
+            httpStatus.UNAUTHORIZED,
+            'Didit webhook timestamp does not match its signed payload',
+        )
     }
 
     if (event.webhook_type !== 'status.updated' || !event.session_id) {
         return { processed: false }
     }
 
-    const status = event.status === 'Approved'
-        ? IdentityVerificationStatus.VERIFIED
-        : ['Declined', 'Abandoned', 'Expired', 'Kyc Expired'].includes(event.status)
-            ? IdentityVerificationStatus.FAILED
-            : IdentityVerificationStatus.PENDING
+    const status =
+        event.status === 'Approved'
+            ? IdentityVerificationStatus.VERIFIED
+            : ['Declined', 'Abandoned', 'Expired', 'Kyc Expired'].includes(
+                    event.status,
+                )
+              ? IdentityVerificationStatus.FAILED
+              : IdentityVerificationStatus.PENDING
     const eventAt = new Date(event.created_at * 1000)
 
     await prisma.identityVerification.updateMany({
         where: {
             providerReference: event.session_id,
             ...(event.vendor_data ? { userId: event.vendor_data } : {}),
-            OR: [
-                { lastEventAt: null },
-                { lastEventAt: { lte: eventAt } },
-            ],
+            OR: [{ lastEventAt: null }, { lastEventAt: { lte: eventAt } }],
         },
         data: {
             status,
-            verifiedAt: status === IdentityVerificationStatus.VERIFIED ? eventAt : null,
+            verifiedAt:
+                status === IdentityVerificationStatus.VERIFIED ? eventAt : null,
             lastEventAt: eventAt,
         },
     })

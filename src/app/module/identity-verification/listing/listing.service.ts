@@ -1,10 +1,17 @@
 import httpStatus from 'http-status'
-import { HouseholdType, IdentityVerificationStatus, ListingStatus, ListingType, UserStatus } from '../../../../generated/prisma/enums'
-import { Prisma } from '../../../../generated/prisma/client'
+import type { z } from 'zod'
+import type { Prisma } from '../../../../generated/prisma/client'
+import {
+    type HouseholdType,
+    IdentityVerificationStatus,
+    ListingStatus,
+    type ListingType,
+    UserStatus,
+} from '../../../../generated/prisma/enums'
 import { prisma } from '../../../lib/prisma'
 import { HttpError } from '../../../utils/httpError'
 import { canCreateListing } from './listing.permissions'
-import {
+import type {
     createListingSchema,
     favoriteQuerySchema,
     listingQuerySchema,
@@ -13,7 +20,6 @@ import {
     reviewQueueQuerySchema,
     updateListingSchema,
 } from './listing.validation'
-import { z } from 'zod'
 
 type CreateListingInput = z.infer<typeof createListingSchema>
 type UpdateListingInput = z.infer<typeof updateListingSchema>
@@ -71,31 +77,39 @@ const managementListingSelect = {
     reviewNote: true,
 } as const
 
-const getWhereFilters = (query: ListingQuery | MyListingsQuery): Prisma.ListingWhereInput => ({
+const getWhereFilters = (
+    query: ListingQuery | MyListingsQuery,
+): Prisma.ListingWhereInput => ({
     ...(query.cityId ? { cityId: query.cityId } : {}),
     ...(query.type ? { type: query.type as ListingType } : {}),
     ...(query.audience ? { audience: query.audience as HouseholdType } : {}),
     ...(query.minRent || query.maxRent
         ? {
-            monthlyRent: {
-                ...(query.minRent ? { gte: query.minRent } : {}),
-                ...(query.maxRent ? { lte: query.maxRent } : {}),
-            },
-        }
+              monthlyRent: {
+                  ...(query.minRent ? { gte: query.minRent } : {}),
+                  ...(query.maxRent ? { lte: query.maxRent } : {}),
+              },
+          }
         : {}),
     ...(query.q
         ? {
-            OR: [
-                { title: { contains: query.q, mode: 'insensitive' } },
-                { description: { contains: query.q, mode: 'insensitive' } },
-                { address: { contains: query.q, mode: 'insensitive' } },
-                { city: { name: { contains: query.q, mode: 'insensitive' } } },
-            ],
-        }
+              OR: [
+                  { title: { contains: query.q, mode: 'insensitive' } },
+                  { description: { contains: query.q, mode: 'insensitive' } },
+                  { address: { contains: query.q, mode: 'insensitive' } },
+                  {
+                      city: {
+                          name: { contains: query.q, mode: 'insensitive' },
+                      },
+                  },
+              ],
+          }
         : {}),
 })
 
-const getOrderBy = (query: ListingQuery | MyListingsQuery): Prisma.ListingOrderByWithRelationInput[] =>
+const getOrderBy = (
+    query: ListingQuery | MyListingsQuery,
+): Prisma.ListingOrderByWithRelationInput[] =>
     query.sortBy === 'monthlyRent'
         ? [{ monthlyRent: query.sortOrder }, { createdAt: 'desc' }]
         : [{ createdAt: query.sortOrder }]
@@ -233,7 +247,9 @@ const addFavorite = async (userId: string, listingId: string) => {
 }
 
 const removeFavorite = async (userId: string, listingId: string) => {
-    const result = await prisma.favorite.deleteMany({ where: { userId, listingId } })
+    const result = await prisma.favorite.deleteMany({
+        where: { userId, listingId },
+    })
     return { removed: result.count > 0 }
 }
 
@@ -276,11 +292,21 @@ const createListing = async (hostId: string, input: CreateListingInput) => {
         },
     })
 
-    if (!host || host.status !== UserStatus.ACTIVE || host.identityVerifications.length === 0) {
-        throw new HttpError(httpStatus.FORBIDDEN, 'An active, identity-verified account is required to post a listing')
+    if (
+        !host ||
+        host.status !== UserStatus.ACTIVE ||
+        host.identityVerifications.length === 0
+    ) {
+        throw new HttpError(
+            httpStatus.FORBIDDEN,
+            'An active, identity-verified account is required to post a listing',
+        )
     }
     if (!canCreateListing(host.roles, input.type)) {
-        throw new HttpError(httpStatus.FORBIDDEN, 'Landlord access is required to post an entire unit')
+        throw new HttpError(
+            httpStatus.FORBIDDEN,
+            'Landlord access is required to post an entire unit',
+        )
     }
 
     const { images, ...listing } = input
@@ -293,26 +319,33 @@ const createListing = async (hostId: string, input: CreateListingInput) => {
             expiresAt: new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000),
             ...(images
                 ? {
-                    images: {
-                        create: images.map((image, index) => ({
-                            ...image,
-                            position: image.position ?? index,
-                        })),
-                    },
-                }
+                      images: {
+                          create: images.map((image, index) => ({
+                              ...image,
+                              position: image.position ?? index,
+                          })),
+                      },
+                  }
                 : {}),
         },
         select: managementListingSelect,
     })
 }
 
-const updateListing = async (hostId: string, id: string, input: UpdateListingInput) => {
+const updateListing = async (
+    hostId: string,
+    id: string,
+    input: UpdateListingInput,
+) => {
     const listing = await prisma.listing.findFirst({ where: { id, hostId } })
     if (!listing) {
         throw new HttpError(httpStatus.NOT_FOUND, 'Listing not found')
     }
     if (listing.status === ListingStatus.RENTED) {
-        throw new HttpError(httpStatus.CONFLICT, 'A rented listing cannot be edited')
+        throw new HttpError(
+            httpStatus.CONFLICT,
+            'A rented listing cannot be edited',
+        )
     }
 
     return prisma.listing.update({
@@ -333,8 +366,14 @@ const deactivateListing = async (hostId: string, id: string) => {
     if (!listing) {
         throw new HttpError(httpStatus.NOT_FOUND, 'Listing not found')
     }
-    if (listing.status !== ListingStatus.ACTIVE && listing.status !== ListingStatus.PENDING_REVIEW) {
-        throw new HttpError(httpStatus.CONFLICT, 'Only active or pending listings can be deactivated')
+    if (
+        listing.status !== ListingStatus.ACTIVE &&
+        listing.status !== ListingStatus.PENDING_REVIEW
+    ) {
+        throw new HttpError(
+            httpStatus.CONFLICT,
+            'Only active or pending listings can be deactivated',
+        )
     }
 
     return prisma.listing.update({
@@ -350,10 +389,19 @@ const reactivateListing = async (hostId: string, id: string) => {
         throw new HttpError(httpStatus.NOT_FOUND, 'Listing not found')
     }
     if (listing.status === ListingStatus.RENTED) {
-        throw new HttpError(httpStatus.CONFLICT, 'A rented listing cannot be reactivated')
+        throw new HttpError(
+            httpStatus.CONFLICT,
+            'A rented listing cannot be reactivated',
+        )
     }
-    if (listing.status !== ListingStatus.SUSPENDED && listing.expiresAt > new Date()) {
-        throw new HttpError(httpStatus.CONFLICT, 'Only suspended or expired listings can be reactivated')
+    if (
+        listing.status !== ListingStatus.SUSPENDED &&
+        listing.expiresAt > new Date()
+    ) {
+        throw new HttpError(
+            httpStatus.CONFLICT,
+            'Only suspended or expired listings can be reactivated',
+        )
     }
 
     const now = new Date()
@@ -370,26 +418,39 @@ const reactivateListing = async (hostId: string, id: string) => {
     })
 }
 
-const reviewListing = async (adminId: string, id: string, input: ReviewInput) => {
+const reviewListing = async (
+    adminId: string,
+    id: string,
+    input: ReviewInput,
+) => {
     const listing = await prisma.listing.findUnique({ where: { id } })
     if (!listing) {
         throw new HttpError(httpStatus.NOT_FOUND, 'Listing not found')
     }
     if (listing.status === ListingStatus.RENTED) {
-        throw new HttpError(httpStatus.CONFLICT, 'A rented listing cannot be moderated')
+        throw new HttpError(
+            httpStatus.CONFLICT,
+            'A rented listing cannot be moderated',
+        )
     }
     if (
-        input.status !== ListingStatus.SUSPENDED
-        && listing.status !== ListingStatus.PENDING_REVIEW
+        input.status !== ListingStatus.SUSPENDED &&
+        listing.status !== ListingStatus.PENDING_REVIEW
     ) {
-        throw new HttpError(httpStatus.CONFLICT, 'Only pending listings can be approved or rejected')
+        throw new HttpError(
+            httpStatus.CONFLICT,
+            'Only pending listings can be approved or rejected',
+        )
     }
     if (
-        input.status === ListingStatus.SUSPENDED
-        && listing.status !== ListingStatus.ACTIVE
-        && listing.status !== ListingStatus.PENDING_REVIEW
+        input.status === ListingStatus.SUSPENDED &&
+        listing.status !== ListingStatus.ACTIVE &&
+        listing.status !== ListingStatus.PENDING_REVIEW
     ) {
-        throw new HttpError(httpStatus.CONFLICT, 'Only active or pending listings can be suspended')
+        throw new HttpError(
+            httpStatus.CONFLICT,
+            'Only active or pending listings can be suspended',
+        )
     }
 
     const now = new Date()
@@ -401,7 +462,11 @@ const reviewListing = async (adminId: string, id: string, input: ReviewInput) =>
             reviewedAt: now,
             reviewNote: input.note ?? null,
             ...(input.status === ListingStatus.ACTIVE
-                ? { expiresAt: new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000) }
+                ? {
+                      expiresAt: new Date(
+                          now.getTime() + 10 * 24 * 60 * 60 * 1000,
+                      ),
+                  }
                 : {}),
         },
         select: managementListingSelect,
