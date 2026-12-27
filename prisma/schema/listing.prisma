@@ -1,6 +1,6 @@
 model Listing {
   id            String        @id @default(uuid())
-  ownerId       String
+  hostId        String        @map("ownerId")
   cityId        String
   title         String
   description   String
@@ -21,7 +21,7 @@ model Listing {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  owner      User           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  host       User           @relation(fields: [hostId], references: [id], onDelete: Restrict)
   city       City           @relation(fields: [cityId], references: [id], onDelete: Restrict)
   reviewedBy User?          @relation("ListingModeration", fields: [reviewedById], references: [id], onDelete: SetNull)
   images     ListingImage[]
@@ -32,5 +32,5 @@ model Listing {
   @@index([cityId, status, type, audience])
   @@index([status, expiresAt])
   @@index([monthlyRent])
-  @@index([ownerId, createdAt])
+  @@index([hostId, createdAt], map: "Listing_ownerId_createdAt_idx")
 }
