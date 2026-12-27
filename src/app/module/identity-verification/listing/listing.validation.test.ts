@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
     HouseholdType,
+    ListingStatus,
     ListingType,
     Role,
 } from '../../../../generated/prisma/enums'
 import { canCreateListing } from './listing.permissions'
 import {
+    adminListingsQuerySchema,
     createListingSchema,
     favoriteQuerySchema,
     listingIdSchema,
@@ -81,6 +83,19 @@ describe('listing request validation', () => {
         assert.equal(
             listingIdSchema.safeParse({ id: 'not-a-uuid' }).success,
             false,
+        )
+    })
+
+    it('allows admins to filter listings by moderation status', () => {
+        assert.deepEqual(
+            adminListingsQuerySchema.parse({ status: ListingStatus.SUSPENDED }),
+            {
+                page: 1,
+                limit: 10,
+                status: ListingStatus.SUSPENDED,
+                sortBy: 'createdAt',
+                sortOrder: 'desc',
+            },
         )
     })
 

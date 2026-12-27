@@ -5,6 +5,7 @@ import httpStatus from 'http-status'
 import config from './app/config'
 import { globalErrorHandler } from './app/middleware/globalErrorHandler'
 import { notFound } from './app/middleware/notFound'
+import { AdminRoutes } from './app/module/admin/admin.route'
 import { AuthRoutes } from './app/module/auth/auth.route'
 import {
     DiditWebhookRoutes,
@@ -37,6 +38,7 @@ app.use(express.json())
 app.use(cookieParser())
 
 app.use('/api/v1/auth', AuthRoutes)
+app.use('/api/v1/admin', AdminRoutes)
 app.use('/api/v1/identity-verifications', IdentityVerificationRoutes)
 app.use('/api/v1/listings', ListingRoutes)
 

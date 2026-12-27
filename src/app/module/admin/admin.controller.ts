@@ -1,0 +1,113 @@
+import type { Request, Response } from 'express'
+import httpStatus from 'http-status'
+import { catchAsync } from '../../utils/catchAsync'
+import { HttpError } from '../../utils/httpError'
+import { sendResponse } from '../../utils/sendResponse'
+import { ListingService } from '../identity-verification/listing/listing.service'
+import {
+    adminListingsQuerySchema,
+    listingIdSchema,
+    reviewListingSchema,
+} from '../identity-verification/listing/listing.validation'
+import { AdminService } from './admin.service'
+import {
+    adminAuditQuerySchema,
+    adminUserQuerySchema,
+    reviewUserSchema,
+    updateUserStatusSchema,
+    userIdSchema,
+} from './admin.validation'
+
+const getAdminId = (req: Request) => {
+    if (!req.user) {
+        throw new HttpError(
+            httpStatus.UNAUTHORIZED,
+            'Authentication is required',
+        )
+    }
+    return req.user.userId
+}
+
+const getUsers = catchAsync(async (req: Request, res: Response) => {
+    const query = adminUserQuerySchema.parse(req.query)
+    const result = await AdminService.getUsers(query)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Users fetched successfully',
+        data: result.data,
+        meta: result.meta,
+    })
+})
+
+const reviewUser = catchAsync(async (req: Request, res: Response) => {
+    const adminId = getAdminId(req)
+    const { id } = userIdSchema.parse(req.params)
+    const payload = reviewUserSchema.parse(req.body)
+    const result = await AdminService.reviewUser(adminId, id, payload)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: `User ${payload.status === 'ACTIVE' ? 'approved' : 'rejected'} successfully`,
+        data: result,
+    })
+})
+
+const updateUserStatus = catchAsync(async (req: Request, res: Response) => {
+    const adminId = getAdminId(req)
+    const { id } = userIdSchema.parse(req.params)
+    const payload = updateUserStatusSchema.parse(req.body)
+    const result = await AdminService.updateUserStatus(adminId, id, payload)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: `User ${payload.status === 'ACTIVE' ? 'reactivated' : 'suspended'} successfully`,
+        data: result,
+    })
+})
+
+const getListings = catchAsync(async (req: Request, res: Response) => {
+    const query = adminListingsQuerySchema.parse(req.query)
+    const result = await ListingService.getAdminListings(query)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Listings fetched successfully',
+        data: result.data,
+        meta: result.meta,
+    })
+})
+
+const updateListingStatus = catchAsync(async (req: Request, res: Response) => {
+    const adminId = getAdminId(req)
+    const { id } = listingIdSchema.parse(req.params)
+    const payload = reviewListingSchema.parse(req.body)
+    const result = await ListingService.reviewListing(adminId, id, payload)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Listing status updated successfully',
+        data: result,
+    })
+})
+
+const getAuditLogs = catchAsync(async (req: Request, res: Response) => {
+    const query = adminAuditQuerySchema.parse(req.query)
+    const result = await AdminService.getAuditLogs(query)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Admin audit logs fetched successfully',
+        data: result.data,
+        meta: result.meta,
+    })
+})
+
+export const AdminController = {
+    getUsers,
+    reviewUser,
+    updateUserStatus,
+    getListings,
+    updateListingStatus,
+    getAuditLogs,
+}

@@ -1,0 +1,303 @@
+openapi: 3.1.0
+info:
+  title: Housing and Roommate Admin API
+  version: 1.0.0
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      summary: List and filter users
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [ADMIN, LANDLORD, TENANT]
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          $ref: '#/components/responses/PaginatedSuccess'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an admin
+  /admin/users/{id}/review:
+    patch:
+      operationId: reviewUser
+      summary: Approve or reject a pending user
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [ACTIVE, REJECTED]
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an admin or target is an admin
+        '404':
+          description: User not found
+        '409':
+          description: User is not pending review
+  /admin/users/{id}/status:
+    patch:
+      operationId: updateUserStatus
+      summary: Suspend an active user or reactivate a suspended user
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [ACTIVE, SUSPENDED]
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an admin or cannot change this account
+        '404':
+          description: User not found
+        '409':
+          description: Requested status transition is not allowed
+  /admin/listings:
+    get:
+      operationId: listAdminListings
+      summary: List and filter listings for moderation
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ListingStatus'
+        - name: cityId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [ENTIRE_UNIT, ROOMMATE]
+        - name: audience
+          in: query
+          schema:
+            type: string
+            enum: [FAMILY, BACHELOR]
+        - name: minRent
+          in: query
+          schema:
+            type: number
+            exclusiveMinimum: 0
+        - name: maxRent
+          in: query
+          schema:
+            type: number
+            exclusiveMinimum: 0
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [createdAt, monthlyRent]
+            default: createdAt
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        '200':
+          $ref: '#/components/responses/PaginatedSuccess'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an admin
+  /admin/listings/{id}/status:
+    patch:
+      operationId: updateListingStatus
+      summary: Approve, reject, suspend, or reactivate a listing
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [ACTIVE, REJECTED, SUSPENDED]
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an admin
+        '404':
+          description: Listing not found
+        '409':
+          description: Requested status transition is not allowed
+  /admin/audit-logs:
+    get:
+      operationId: listAdminAuditLogs
+      summary: List admin moderation history
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+        - name: entityType
+          in: query
+          schema:
+            type: string
+            enum: [USER, LISTING]
+        - name: entityId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: action
+          in: query
+          schema:
+            type: string
+            enum: [APPROVE, REJECT, SUSPEND, REACTIVATE]
+      responses:
+        '200':
+          $ref: '#/components/responses/PaginatedSuccess'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an admin
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+  schemas:
+    UserStatus:
+      type: string
+      enum: [PENDING_REVIEW, ACTIVE, SUSPENDED, REJECTED, BLOCKED, DELETED]
+    ListingStatus:
+      type: string
+      enum: [PENDING_REVIEW, ACTIVE, SUSPENDED, REJECTED, RENTED, EXPIRED]
+    Success:
+      type: object
+      required: [success, statusCode, message, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        statusCode:
+          type: integer
+        message:
+          type: string
+        data: {}
+    PaginatedSuccess:
+      allOf:
+        - $ref: '#/components/schemas/Success'
+        - type: object
+          properties:
+            meta:
+              type: object
+              required: [page, limit, total, totalPages]
+              properties:
+                page:
+                  type: integer
+                limit:
+                  type: integer
+                total:
+                  type: integer
+                totalPages:
+                  type: integer
+  responses:
+    Success:
+      description: Request completed successfully
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Success'
+    PaginatedSuccess:
+      description: Paginated results
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PaginatedSuccess'

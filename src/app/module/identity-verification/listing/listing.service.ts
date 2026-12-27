@@ -2,6 +2,7 @@ import httpStatus from 'http-status'
 import type { z } from 'zod'
 import type { Prisma } from '../../../../generated/prisma/client'
 import {
+    AdminAuditEntityType,
     type HouseholdType,
     IdentityVerificationStatus,
     ListingStatus,
@@ -10,8 +11,11 @@ import {
 } from '../../../../generated/prisma/enums'
 import { prisma } from '../../../lib/prisma'
 import { HttpError } from '../../../utils/httpError'
+import { recordAdminAuditEvent } from '../../admin/admin.audit'
+import { getListingModerationAction } from '../../admin/admin.rules'
 import { canCreateListing } from './listing.permissions'
 import type {
+    adminListingsQuerySchema,
     createListingSchema,
     favoriteQuerySchema,
     listingQuerySchema,
@@ -22,6 +26,7 @@ import type {
 } from './listing.validation'
 
 type CreateListingInput = z.infer<typeof createListingSchema>
+type AdminListingsQuery = z.infer<typeof adminListingsQuerySchema>
 type UpdateListingInput = z.infer<typeof updateListingSchema>
 type ListingQuery = z.infer<typeof listingQuerySchema>
 type MyListingsQuery = z.infer<typeof myListingsQuerySchema>
@@ -77,9 +82,29 @@ const managementListingSelect = {
     reviewNote: true,
 } as const
 
-const getWhereFilters = (
-    query: ListingQuery | MyListingsQuery,
-): Prisma.ListingWhereInput => ({
+const adminListingSelect = {
+    ...managementListingSelect,
+    host: {
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            whatsappPhone: true,
+            roles: true,
+            status: true,
+            identityVerifications: {
+                select: { status: true, verifiedAt: true },
+                orderBy: { createdAt: 'desc' },
+                take: 1,
+            },
+        },
+    },
+} as const
+
+type ListingFilters = ListingQuery | MyListingsQuery | AdminListingsQuery
+
+const getWhereFilters = (query: ListingFilters): Prisma.ListingWhereInput => ({
     ...(query.cityId ? { cityId: query.cityId } : {}),
     ...(query.type ? { type: query.type as ListingType } : {}),
     ...(query.audience ? { audience: query.audience as HouseholdType } : {}),
@@ -105,10 +130,11 @@ const getWhereFilters = (
               ],
           }
         : {}),
+    ...('status' in query && query.status ? { status: query.status } : {}),
 })
 
 const getOrderBy = (
-    query: ListingQuery | MyListingsQuery,
+    query: ListingFilters,
 ): Prisma.ListingOrderByWithRelationInput[] =>
     query.sortBy === 'monthlyRent'
         ? [{ monthlyRent: query.sortOrder }, { createdAt: 'desc' }]
@@ -119,6 +145,7 @@ const getPublicListings = async (query: ListingQuery) => {
         ...getWhereFilters(query),
         status: ListingStatus.ACTIVE,
         expiresAt: { gt: new Date() },
+        host: { is: { status: UserStatus.ACTIVE } },
     }
     const skip = (query.page - 1) * query.limit
     const [data, total] = await prisma.$transaction([
@@ -149,6 +176,7 @@ const getPublicListing = async (id: string) => {
             id,
             status: ListingStatus.ACTIVE,
             expiresAt: { gt: new Date() },
+            host: { is: { status: UserStatus.ACTIVE } },
         },
         select: publicListingSelect,
     })
@@ -195,6 +223,7 @@ const getMyFavorites = async (userId: string, query: FavoriteQuery) => {
             is: {
                 status: ListingStatus.ACTIVE,
                 expiresAt: { gt: new Date() },
+                host: { is: { status: UserStatus.ACTIVE } },
             },
         },
     }
@@ -231,6 +260,7 @@ const addFavorite = async (userId: string, listingId: string) => {
             id: listingId,
             status: ListingStatus.ACTIVE,
             expiresAt: { gt: new Date() },
+            host: { is: { status: UserStatus.ACTIVE } },
         },
         select: { id: true },
     })
@@ -261,6 +291,31 @@ const getReviewQueue = async (query: ReviewQueueQuery) => {
             where,
             select: managementListingSelect,
             orderBy: { createdAt: 'asc' },
+            skip,
+            take: query.limit,
+        }),
+        prisma.listing.count({ where }),
+    ])
+
+    return {
+        data,
+        meta: {
+            page: query.page,
+            limit: query.limit,
+            total,
+            totalPages: Math.ceil(total / query.limit),
+        },
+    }
+}
+
+const getAdminListings = async (query: AdminListingsQuery) => {
+    const where = getWhereFilters(query)
+    const skip = (query.page - 1) * query.limit
+    const [data, total] = await prisma.$transaction([
+        prisma.listing.findMany({
+            where,
+            select: adminListingSelect,
+            orderBy: getOrderBy(query),
             skip,
             take: query.limit,
         }),
@@ -418,60 +473,65 @@ const reactivateListing = async (hostId: string, id: string) => {
     })
 }
 
-const reviewListing = async (
-    adminId: string,
-    id: string,
-    input: ReviewInput,
-) => {
-    const listing = await prisma.listing.findUnique({ where: { id } })
-    if (!listing) {
-        throw new HttpError(httpStatus.NOT_FOUND, 'Listing not found')
-    }
-    if (listing.status === ListingStatus.RENTED) {
-        throw new HttpError(
-            httpStatus.CONFLICT,
-            'A rented listing cannot be moderated',
-        )
-    }
-    if (
-        input.status !== ListingStatus.SUSPENDED &&
-        listing.status !== ListingStatus.PENDING_REVIEW
-    ) {
-        throw new HttpError(
-            httpStatus.CONFLICT,
-            'Only pending listings can be approved or rejected',
-        )
-    }
-    if (
-        input.status === ListingStatus.SUSPENDED &&
-        listing.status !== ListingStatus.ACTIVE &&
-        listing.status !== ListingStatus.PENDING_REVIEW
-    ) {
-        throw new HttpError(
-            httpStatus.CONFLICT,
-            'Only active or pending listings can be suspended',
-        )
-    }
+const reviewListing = async (adminId: string, id: string, input: ReviewInput) =>
+    prisma.$transaction(async (transaction) => {
+        const listing = await transaction.listing.findUnique({
+            where: { id },
+            select: { id: true, status: true },
+        })
+        if (!listing) {
+            throw new HttpError(httpStatus.NOT_FOUND, 'Listing not found')
+        }
 
-    const now = new Date()
-    return prisma.listing.update({
-        where: { id },
-        data: {
-            status: input.status,
-            reviewedById: adminId,
-            reviewedAt: now,
-            reviewNote: input.note ?? null,
-            ...(input.status === ListingStatus.ACTIVE
-                ? {
-                      expiresAt: new Date(
-                          now.getTime() + 10 * 24 * 60 * 60 * 1000,
-                      ),
-                  }
-                : {}),
-        },
-        select: managementListingSelect,
+        const action = getListingModerationAction(listing.status, input.status)
+        if (!action) {
+            throw new HttpError(
+                httpStatus.CONFLICT,
+                listing.status === ListingStatus.RENTED
+                    ? 'A rented listing cannot be moderated'
+                    : 'This listing cannot transition from its current status',
+            )
+        }
+
+        const now = new Date()
+        const updated = await transaction.listing.updateMany({
+            where: { id, status: listing.status },
+            data: {
+                status: input.status,
+                reviewedById: adminId,
+                reviewedAt: now,
+                reviewNote: input.note ?? null,
+                ...(input.status === ListingStatus.ACTIVE
+                    ? {
+                          expiresAt: new Date(
+                              now.getTime() + 10 * 24 * 60 * 60 * 1000,
+                          ),
+                      }
+                    : {}),
+            },
+        })
+        if (updated.count !== 1) {
+            throw new HttpError(
+                httpStatus.CONFLICT,
+                'The listing status changed before this review was saved',
+            )
+        }
+
+        const result = await transaction.listing.findUniqueOrThrow({
+            where: { id },
+            select: managementListingSelect,
+        })
+        await recordAdminAuditEvent(transaction, {
+            adminId,
+            entityType: AdminAuditEntityType.LISTING,
+            entityId: id,
+            action,
+            fromStatus: listing.status,
+            toStatus: input.status,
+            note: input.note,
+        })
+        return result
     })
-}
 
 export const ListingService = {
     getPublicListings,
@@ -481,6 +541,7 @@ export const ListingService = {
     addFavorite,
     removeFavorite,
     getReviewQueue,
+    getAdminListings,
     createListing,
     updateListing,
     deactivateListing,

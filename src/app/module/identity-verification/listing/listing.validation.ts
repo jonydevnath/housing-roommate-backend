@@ -127,6 +127,17 @@ export const myListingsQuerySchema = z
         message: 'maxRent must be greater than or equal to minRent',
     })
 
+export const adminListingsQuerySchema = z
+    .object({
+        ...listingQueryFields,
+        status: z.enum(ListingStatus).optional(),
+    })
+    .strict()
+    .refine(rentRangeIsValid, {
+        path: ['maxRent'],
+        message: 'maxRent must be greater than or equal to minRent',
+    })
+
 export const reviewQueueQuerySchema = z
     .object({
         page: z.coerce.number().int().min(1).default(1),

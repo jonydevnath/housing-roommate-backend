@@ -3,7 +3,7 @@ import type { JwtPayload } from 'jsonwebtoken'
 import type { Role } from '../../generated/prisma/enums'
 import config from '../config'
 import { prisma } from '../lib/prisma'
-import { getPrimaryRole } from '../module/auth/auth.roles'
+import { canAccessAccount, getPrimaryRole } from '../module/auth/auth.roles'
 import { catchAsync } from '../utils/catchAsync'
 import { HttpError } from '../utils/httpError'
 import { jwtUtils } from '../utils/jwt'
@@ -73,7 +73,7 @@ export const auth = (...requiredRoles: Role[]) => {
                 throw new HttpError(401, 'User not found. Please log in again.')
             }
 
-            if (user.status === 'BLOCKED' || user.status === 'DELETED') {
+            if (!canAccessAccount(user.status)) {
                 throw new HttpError(
                     403,
                     'Your account cannot access this resource.',

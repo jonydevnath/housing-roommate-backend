@@ -24,6 +24,7 @@ model User {
   reviewedUsers         User[]                 @relation("UserModeration")
   listings              Listing[]
   reviewedListings      Listing[]              @relation("ListingModeration")
+  adminAuditLogs        AdminAuditLog[]        @relation("AdminAuditActor")
   favorites             Favorite[]
   bookings              Booking[]
   payments              Payment[]

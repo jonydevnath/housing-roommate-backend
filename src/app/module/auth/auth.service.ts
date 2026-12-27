@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt'
-import httpStatus from 'http-status'
 import type { TokenPayload } from 'google-auth-library'
+import httpStatus from 'http-status'
 import type { JwtPayload, SignOptions } from 'jsonwebtoken'
 import {
     AuthProvider,
@@ -21,6 +21,7 @@ import type {
 } from './auth.interface'
 import {
     addRole,
+    canAccessAccount,
     canBecomeLandlord,
     getPrimaryRole,
     initialRolesForAccountType,
@@ -113,10 +114,7 @@ const loginUser = async (payload: ILoginUserPayload) => {
         throw new Error('User not found')
     }
 
-    if (
-        user.status === UserStatus.BLOCKED ||
-        user.status === UserStatus.DELETED
-    ) {
+    if (!canAccessAccount(user.status)) {
         throw new Error('User is inactive or not found')
     }
 
@@ -165,11 +163,7 @@ const refreshToken = async (token: string) => {
 
     const user = await prisma.user.findUnique({ where: { id: payload.userId } })
 
-    if (
-        !user ||
-        user.status === UserStatus.BLOCKED ||
-        user.status === UserStatus.DELETED
-    ) {
+    if (!user || !canAccessAccount(user.status)) {
         throw new Error('User is inactive or not found')
     }
 
@@ -241,10 +235,7 @@ const googleLogin = async (payload: IGoogleTokenPayload) => {
               })
     }
 
-    if (
-        user.status === UserStatus.BLOCKED ||
-        user.status === UserStatus.DELETED
-    ) {
+    if (!canAccessAccount(user.status)) {
         throw new Error('User is inactive or not found')
     }
 

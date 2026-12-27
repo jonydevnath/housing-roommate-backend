@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import {
+    AdminAuditAction,
+    AdminAuditEntityType,
+    Role,
+    UserStatus,
+} from '../../../generated/prisma/enums'
+import {
+    adminAuditQuerySchema,
+    adminUserQuerySchema,
+    reviewUserSchema,
+    updateUserStatusSchema,
+} from './admin.validation'
+
+describe('admin request validation', () => {
+    it('defaults user management to a paginated all-users list', () => {
+        assert.deepEqual(adminUserQuerySchema.parse({}), {
+            page: 1,
+            limit: 10,
+        })
+        assert.deepEqual(
+            adminUserQuerySchema.parse({
+                status: UserStatus.PENDING_REVIEW,
+                role: Role.LANDLORD,
+                q: 'river',
+            }),
+            {
+                page: 1,
+                limit: 10,
+                status: UserStatus.PENDING_REVIEW,
+                role: Role.LANDLORD,
+                q: 'river',
+            },
+        )
+    })
+
+    it('restricts review and status updates to supported transitions', () => {
+        assert.equal(
+            reviewUserSchema.safeParse({ status: UserStatus.ACTIVE }).success,
+            true,
+        )
+        assert.equal(
+            reviewUserSchema.safeParse({ status: UserStatus.SUSPENDED })
+                .success,
+            false,
+        )
+        assert.equal(
+            updateUserStatusSchema.safeParse({
+                status: UserStatus.SUSPENDED,
+            }).success,
+            true,
+        )
+        assert.equal(
+            updateUserStatusSchema.safeParse({ status: UserStatus.REJECTED })
+                .success,
+            false,
+        )
+    })
+
+    it('paginates and filters audit events without accepting extra fields', () => {
+        assert.deepEqual(
+            adminAuditQuerySchema.parse({
+                entityType: AdminAuditEntityType.USER,
+                action: AdminAuditAction.APPROVE,
+            }),
+            {
+                page: 1,
+                limit: 10,
+                entityType: AdminAuditEntityType.USER,
+                action: AdminAuditAction.APPROVE,
+            },
+        )
+        assert.equal(
+            adminAuditQuerySchema.safeParse({ includeSecrets: true }).success,
+            false,
+        )
+    })
+})

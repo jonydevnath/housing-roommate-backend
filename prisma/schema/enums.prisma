@@ -91,3 +91,15 @@ enum AuthProvider {
   GOOGLE
   CREDENTIAL
 }
+
+enum AdminAuditEntityType {
+  USER
+  LISTING
+}
+
+enum AdminAuditAction {
+  APPROVE
+  REJECT
+  SUSPEND
+  REACTIVATE
+}

@@ -11,7 +11,7 @@
     "format": "biome format --write src",
     "format:check": "biome format src",
     "check": "biome check src",
-    "test": "node --import tsx --test src/app/module/auth/auth.roles.test.ts src/app/module/auth/auth.validation.test.ts src/app/module/identity-verification/listing/listing.validation.test.ts src/app/module/identity-verification/identity-verification.validation.test.ts"
+    "test": "node --import tsx --test src/app/module/auth/auth.roles.test.ts src/app/module/auth/auth.validation.test.ts src/app/module/admin/admin.rules.test.ts src/app/module/admin/admin.validation.test.ts src/app/module/identity-verification/listing/listing.validation.test.ts src/app/module/identity-verification/identity-verification.validation.test.ts"
   },
   "keywords": [],
   "author": "",

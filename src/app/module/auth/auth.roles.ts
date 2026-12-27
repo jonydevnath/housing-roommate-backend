@@ -13,6 +13,11 @@ export const canBecomeLandlord = (
     identityVerified: boolean,
 ) => status === UserStatus.ACTIVE && identityVerified
 
+export const canAccessAccount = (status: UserStatus) =>
+    status !== UserStatus.SUSPENDED &&
+    status !== UserStatus.BLOCKED &&
+    status !== UserStatus.DELETED
+
 export const getPrimaryRole = (roles: Role[]): Role => {
     const [role] = roles
     if (!role) {
