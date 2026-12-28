@@ -12,6 +12,23 @@ const paginationFields = {
 }
 
 const note = z.string().trim().min(1).max(1000).optional()
+const amount = z
+    .string()
+    .trim()
+    .regex(/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/)
+
+export const updatePaymentSettingsSchema = z
+    .object({
+        contactAccessFee: amount.optional(),
+        bookingDeposit: amount.optional(),
+    })
+    .strict()
+    .refine(
+        (value) =>
+            value.contactAccessFee !== undefined ||
+            value.bookingDeposit !== undefined,
+        { message: 'Provide contactAccessFee or bookingDeposit' },
+    )
 
 export const adminUserQuerySchema = z
     .object({

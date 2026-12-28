@@ -9,14 +9,22 @@ import {
     listingIdSchema,
     reviewListingSchema,
 } from '../identity-verification/listing/listing.validation'
+import { PaymentService } from '../payment/payment.service'
+import {
+    adminContactAccessComplaintsQuerySchema,
+    contactAccessComplaintIdSchema,
+    reviewContactAccessComplaintSchema,
+} from '../payment/payment.validation'
 import { AdminService } from './admin.service'
 import {
     adminAuditQuerySchema,
     adminUserQuerySchema,
     reviewUserSchema,
+    updatePaymentSettingsSchema,
     updateUserStatusSchema,
     userIdSchema,
 } from './admin.validation'
+import { PaymentSettingService } from '../payment/payment-setting.service'
 
 const getAdminId = (req: Request) => {
     if (!req.user) {
@@ -103,6 +111,71 @@ const getAuditLogs = catchAsync(async (req: Request, res: Response) => {
     })
 })
 
+const getPaymentSettings = catchAsync(async (_req: Request, res: Response) => {
+    const result = await PaymentSettingService.getPaymentSettings()
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Payment settings fetched successfully',
+        data: result,
+    })
+})
+
+const updatePaymentSettings = catchAsync(
+    async (req: Request, res: Response) => {
+        const payload = updatePaymentSettingsSchema.parse(req.body)
+        const result =
+            await PaymentSettingService.updatePaymentSettings(payload)
+        sendResponse(res, {
+            statusCode: httpStatus.OK,
+            success: true,
+            message: 'Payment settings updated successfully',
+            data: result,
+        })
+    },
+)
+
+const getContactAccessReports = catchAsync(
+    async (req: Request, res: Response) => {
+        const query = adminContactAccessComplaintsQuerySchema.parse(req.query)
+        const result = await PaymentService.getContactAccessReports(query)
+        sendResponse(res, {
+            statusCode: httpStatus.OK,
+            success: true,
+            message: 'Contact access reports fetched successfully',
+            data: result.data,
+            meta: result.meta,
+        })
+    },
+)
+
+const reviewContactAccessReport = catchAsync(
+    async (req: Request, res: Response) => {
+        const adminId = getAdminId(req)
+        const { id } = contactAccessComplaintIdSchema.parse(req.params)
+        const input = reviewContactAccessComplaintSchema.parse(req.body)
+        const result = await PaymentService.reviewContactAccessReport(
+            adminId,
+            id,
+            input,
+        )
+        sendResponse(res, {
+            statusCode:
+                result.status === 'REFUND_PENDING'
+                    ? httpStatus.ACCEPTED
+                    : httpStatus.OK,
+            success: true,
+            message:
+                input.decision === 'REJECT'
+                    ? 'Complaint rejected'
+                    : result.status === 'REFUNDED'
+                      ? 'Refund completed'
+                      : 'Refund approved; Stripe processing is underway',
+            data: result,
+        })
+    },
+)
+
 export const AdminController = {
     getUsers,
     reviewUser,
@@ -110,4 +183,8 @@ export const AdminController = {
     getListings,
     updateListingStatus,
     getAuditLogs,
+    getPaymentSettings,
+    updatePaymentSettings,
+    getContactAccessReports,
+    reviewContactAccessReport,
 }

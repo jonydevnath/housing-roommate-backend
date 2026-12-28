@@ -10,6 +10,7 @@ import {
     adminAuditQuerySchema,
     adminUserQuerySchema,
     reviewUserSchema,
+    updatePaymentSettingsSchema,
     updateUserStatusSchema,
 } from './admin.validation'
 
@@ -53,6 +54,30 @@ describe('admin request validation', () => {
         )
         assert.equal(
             updateUserStatusSchema.safeParse({ status: UserStatus.REJECTED })
+                .success,
+            false,
+        )
+    })
+
+    it('accepts partial payment setting updates and rejects bad amounts', () => {
+        assert.equal(
+            updatePaymentSettingsSchema.safeParse({ contactAccessFee: '45.50' })
+                .success,
+            true,
+        )
+        assert.equal(
+            updatePaymentSettingsSchema.safeParse({ bookingDeposit: '2500' })
+                .success,
+            true,
+        )
+        assert.equal(updatePaymentSettingsSchema.safeParse({}).success, false)
+        assert.equal(
+            updatePaymentSettingsSchema.safeParse({ contactAccessFee: '-1' })
+                .success,
+            false,
+        )
+        assert.equal(
+            updatePaymentSettingsSchema.safeParse({ bookingDeposit: '12.345' })
                 .success,
             false,
         )
