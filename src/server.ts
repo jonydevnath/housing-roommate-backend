@@ -30,6 +30,14 @@ const main = async () => {
                     )
                 },
             )
+            void ListingService.processExpirationMaintenance().catch(
+                (error: unknown) => {
+                    console.error(
+                        'Listing expiration maintenance failed:',
+                        error,
+                    )
+                },
+            )
         }, 60_000)
         maintenance.unref()
     } catch (error) {

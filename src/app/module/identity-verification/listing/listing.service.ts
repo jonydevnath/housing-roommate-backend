@@ -848,6 +848,17 @@ const processAvailabilityMaintenance = async () => {
     }
 }
 
+const processExpirationMaintenance = async () => {
+    const now = new Date()
+    await prisma.listing.updateMany({
+        where: {
+            status: ListingStatus.ACTIVE,
+            expiresAt: { lte: now },
+        },
+        data: { status: ListingStatus.EXPIRED },
+    })
+}
+
 export const ListingService = {
     getPublicListings,
     getPublicListing,
@@ -867,4 +878,5 @@ export const ListingService = {
     reactivateListing,
     reviewListing,
     processAvailabilityMaintenance,
+    processExpirationMaintenance,
 }
