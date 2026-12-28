@@ -12,6 +12,11 @@ import {
     IdentityVerificationRoutes,
 } from './app/module/identity-verification/identity-verification.route'
 import { ListingRoutes } from './app/module/identity-verification/listing/listing.route'
+import { BookingRoutes } from './app/module/payment/booking.route'
+import {
+    PaymentRoutes,
+    StripeWebhookRoutes,
+} from './app/module/payment/payment.route'
 
 // import { AuthRoutes } from './app/module/auth/auth.route'
 
@@ -29,6 +34,11 @@ app.use(
     express.raw({ type: 'application/json', limit: '5mb' }),
     DiditWebhookRoutes,
 )
+app.use(
+    '/api/v1/webhooks/stripe',
+    express.raw({ type: 'application/json', limit: '5mb' }),
+    StripeWebhookRoutes,
+)
 
 // Enable URL-encoded form data parsing
 app.use(express.urlencoded({ extended: true }))
@@ -41,6 +51,8 @@ app.use('/api/v1/auth', AuthRoutes)
 app.use('/api/v1/admin', AdminRoutes)
 app.use('/api/v1/identity-verifications', IdentityVerificationRoutes)
 app.use('/api/v1/listings', ListingRoutes)
+app.use('/api/v1/payments', PaymentRoutes)
+app.use('/api/v1/bookings', BookingRoutes)
 
 // Basic route
 app.get('/', async (req: Request, res: Response) => {

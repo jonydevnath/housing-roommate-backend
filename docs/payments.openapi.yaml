@@ -1,0 +1,308 @@
+openapi: 3.1.0
+info:
+  title: Housing and Roommate Payment API
+  version: 1.0.0
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /payments/contact-access:
+    post:
+      operationId: createContactAccessPayment
+      summary: Start the Tk 30 Stripe payment to reveal listing contact details
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [listingId]
+              properties:
+                listingId:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Stripe checkout created
+        '200':
+          description: Contact access was already paid or checkout is reusable
+        '400':
+          description: Invalid request
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Account is not active and identity-verified
+        '404':
+          description: Listing not found
+        '502':
+          description: Stripe could not create checkout
+  /payments/contact-access/reports:
+    post:
+      operationId: reportContactAccessProblem
+      summary: Report that a paid listing is rented or its host is unresponsive
+      description: Reports immediately hide an active listing. Contact-fee refunds require admin review.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [paymentId, reason]
+              properties:
+                paymentId:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                  enum: [ALREADY_RENTED, HOST_UNRESPONSIVE]
+                details:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '202':
+          description: Complaint submitted for admin review
+        '400':
+          description: Host-unresponsive reports require three days since payment settlement
+        '401':
+          description: Missing or invalid authentication
+        '404':
+          description: Paid contact access not found
+        '409':
+          description: Payment is not eligible for a report
+  /payments/stripe/return:
+    get:
+      operationId: processStripeReturn
+      summary: Reconcile a Stripe Checkout return and finalize the local payment
+      security: []
+      parameters:
+        - name: session_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: payment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: canceled
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ['1']
+      responses:
+        '200':
+          description: Stripe payment status was reconciled
+        '400':
+          description: Missing session or payment id
+        '404':
+          description: Local payment was not found
+        '502':
+          description: Stripe status could not be verified
+  /webhooks/stripe:
+    post:
+      operationId: processStripeWebhook
+      summary: Verify a Stripe webhook and reconcile the referenced checkout
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Webhook accepted
+        '401':
+          description: Webhook signature is invalid
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      summary: Get the authenticated payer's payment and refund status
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Payment status
+        '401':
+          description: Missing or invalid authentication
+        '404':
+          description: Payment not found
+  /bookings:
+    post:
+      operationId: createBookingPayment
+      summary: Reserve an available listing and start the Tk 2,000 Stripe deposit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [listingId]
+              properties:
+                listingId:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Booking and Stripe checkout created
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Identity verification or contact access payment is required
+        '404':
+          description: Listing not found
+        '409':
+          description: Listing is no longer available
+        '502':
+          description: Stripe could not create checkout
+  /bookings/mine:
+    get:
+      operationId: listMyBookings
+      summary: List the authenticated renter's bookings
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Paginated bookings and payment/refund states
+        '401':
+          description: Missing or invalid authentication
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      summary: Get a booking owned by the authenticated renter
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Booking, outcome deadline, and deposit status
+        '401':
+          description: Missing or invalid authentication
+        '404':
+          description: Booking not found
+  /bookings/{id}/outcome:
+    post:
+      operationId: submitBookingOutcome
+      summary: Report whether the renter rented the apartment
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [outcome]
+              properties:
+                outcome:
+                  type: string
+                  enum: [RENTED, NOT_RENTED]
+      responses:
+        '202':
+          description: Outcome recorded; refund is pending provider confirmation
+        '401':
+          description: Missing or invalid authentication
+        '404':
+          description: Booking not found or not owned by the renter
+        '409':
+          description: Booking cannot transition from its current state
+  /listings/{id}/contact:
+    get:
+      operationId: getListingContact
+      summary: Reveal host contact and exact location after successful payment
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Host phone, WhatsApp, address, and map URL
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Successful contact access payment is required
+        '404':
+          description: Listing not found
+  /listings/{id}/reactivate:
+    post:
+      operationId: reactivateListing
+      summary: Reactivate a listing or request cancellation of its current booking
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  enum:
+                    - TENANT_NOT_RESPONDING
+                    - TENANT_DOES_NOT_WANT_TO_RENT
+      responses:
+        '200':
+          description: Listing reactivation completed
+        '202':
+          description: Booking refund pending; listing remains reserved
+        '400':
+          description: A reason is required when reopening a listing with an active booking
+        '401':
+          description: Missing or invalid authentication
+        '404':
+          description: Listing not found
+        '409':
+          description: Listing or booking cannot be reactivated
+  /listings/{id}/confirm-availability:
+    post:
+      operationId: confirmListingAvailability
+      summary: Confirm that an active listing is still available
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Availability confirmation renewed for 72 hours
+        '401':
+          description: Missing or invalid authentication
+        '404':
+          description: Listing not found
+        '409':
+          description: Listing is not active or has expired
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
