@@ -1486,7 +1486,7 @@ const handleLandlordReactivation = async (
                     : {
                           status: ListingStatus.PENDING_REVIEW,
                           expiresAt: new Date(
-                              now.getTime() + 10 * 24 * 60 * 60 * 1000,
+                              now.getTime() + 3 * 24 * 60 * 60 * 1000,
                           ),
                           reviewedById: null,
                           reviewedAt: null,
@@ -1547,7 +1547,7 @@ const reactivateRentedListing = async (hostId: string, listingId: string) => {
         },
         data: {
             status: ListingStatus.PENDING_REVIEW,
-            expiresAt: new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000),
+            expiresAt: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
             reviewedById: null,
             reviewedAt: null,
             reviewNote: null,
