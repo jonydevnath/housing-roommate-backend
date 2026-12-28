@@ -2,6 +2,7 @@ model ListingImage {
   id        String           @id @default(uuid())
   listingId String
   url       String
+  publicId  String?
   category  ListingImageType @default(OTHER)
   position  Int              @default(0)
   createdAt DateTime         @default(now())

@@ -1,36 +1,41 @@
 model Listing {
-  id            String        @id @default(uuid())
-  hostId        String        @map("ownerId")
-  cityId        String
-  title         String
-  description   String
-  type          ListingType
-  audience      HouseholdType
-  monthlyRent   Decimal       @db.Decimal(12, 2)
-  depositAmount Decimal?      @db.Decimal(12, 2)
-  bedrooms      Int?
-  bathrooms     Int?
-  address       String
-  googleMapsUrl String
-  availableFrom DateTime?
-  status        ListingStatus @default(PENDING_REVIEW)
-  reviewedById  String?
-  reviewedAt    DateTime?
-  reviewNote    String?
-  expiresAt     DateTime
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id                            String        @id @default(uuid())
+  hostId                        String        @map("ownerId")
+  cityId                        String
+  title                         String
+  description                   String
+  type                          ListingType
+  audience                      HouseholdType
+  monthlyRent                   Decimal       @db.Decimal(12, 2)
+  depositAmount                 Decimal?      @db.Decimal(12, 2)
+  bedrooms                      Int?
+  bathrooms                     Int?
+  address                       String
+  googleMapsUrl                 String
+  availableFrom                 DateTime?
+  status                        ListingStatus @default(PENDING_REVIEW)
+  reviewedById                  String?
+  reviewedAt                    DateTime?
+  reviewNote                    String?
+  expiresAt                     DateTime
+  availabilityConfirmedAt       DateTime?
+  availabilityReminderSentAt    DateTime?
+  availabilityReminderClaimedAt DateTime?
+  createdAt                     DateTime      @default(now())
+  updatedAt                     DateTime      @updatedAt
 
-  host       User           @relation(fields: [hostId], references: [id], onDelete: Restrict)
-  city       City           @relation(fields: [cityId], references: [id], onDelete: Restrict)
-  reviewedBy User?          @relation("ListingModeration", fields: [reviewedById], references: [id], onDelete: SetNull)
-  images     ListingImage[]
-  favorites  Favorite[]
-  bookings   Booking[]
-  payments   Payment[]
+  host                    User                     @relation(fields: [hostId], references: [id], onDelete: Restrict)
+  city                    City                     @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  reviewedBy              User?                    @relation("ListingModeration", fields: [reviewedById], references: [id], onDelete: SetNull)
+  images                  ListingImage[]
+  favorites               Favorite[]
+  bookings                Booking[]
+  payments                Payment[]
+  contactAccessComplaints ContactAccessComplaint[]
 
   @@index([cityId, status, type, audience])
   @@index([status, expiresAt])
+  @@index([status, availabilityConfirmedAt])
   @@index([monthlyRent])
   @@index([hostId, createdAt], map: "Listing_ownerId_createdAt_idx")
 }

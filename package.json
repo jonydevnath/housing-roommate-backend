@@ -11,7 +11,7 @@
     "format": "biome format --write src",
     "format:check": "biome format src",
     "check": "biome check src",
-    "test": "node --import tsx --test src/app/module/auth/auth.roles.test.ts src/app/module/auth/auth.validation.test.ts src/app/module/admin/admin.rules.test.ts src/app/module/admin/admin.validation.test.ts src/app/module/identity-verification/listing/listing.validation.test.ts src/app/module/identity-verification/identity-verification.validation.test.ts"
+    "test": "node --import tsx --test src/app/lib/cloudinary.test.ts src/app/module/auth/auth.roles.test.ts src/app/module/auth/auth.validation.test.ts src/app/module/admin/admin.rules.test.ts src/app/module/admin/admin.validation.test.ts src/app/module/identity-verification/listing/listing.validation.test.ts src/app/module/identity-verification/listing/listing.availability.test.ts src/app/module/identity-verification/identity-verification.validation.test.ts src/app/module/notification/email.service.test.ts src/app/module/payment/payment.validation.test.ts src/app/module/payment/payment.rules.test.ts src/app/module/payment/stripe.client.test.ts"
   },
   "keywords": [],
   "author": "",
@@ -35,6 +35,7 @@
     "@types/cors": "^2.8.19",
     "@types/jsonwebtoken": "^9.0.10",
     "bcrypt": "^6.0.0",
+    "cloudinary": "^2.12.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "express": "^5.3.0",
@@ -42,6 +43,7 @@
     "http-status": "^2.1.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
+    "stripe": "^23.4.0",
     "zod": "^4.6.7"
   },
   "allowScripts": {

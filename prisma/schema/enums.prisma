@@ -26,6 +26,7 @@ enum HouseholdType {
 enum ListingStatus {
   PENDING_REVIEW
   ACTIVE
+  RESERVED
   SUSPENDED
   REJECTED
   RENTED
@@ -44,8 +45,25 @@ enum ListingImageType {
 enum BookingStatus {
   PENDING
   CONFIRMED
+  REFUND_PENDING
   CANCELLED
   COMPLETED
+}
+
+enum BookingOutcome {
+  RENTED
+  NOT_RENTED
+}
+
+enum BookingOutcomeSource {
+  RENTER
+  LANDLORD
+  TIMEOUT
+}
+
+enum BookingOutcomeReason {
+  TENANT_NOT_RESPONDING
+  TENANT_DOES_NOT_WANT_TO_RENT
 }
 
 enum DepositMethod {
@@ -60,14 +78,33 @@ enum PaymentPurpose {
 }
 
 enum PaymentProvider {
-  BKASH
+  STRIPE
 }
 
 enum PaymentStatus {
   PENDING
   SUCCEEDED
   FAILED
+  EXPIRED
   REFUNDED
+}
+
+enum RefundStatus {
+  NOT_REQUESTED
+  PENDING
+  SUCCEEDED
+}
+
+enum ContactAccessComplaintReason {
+  ALREADY_RENTED
+  HOST_UNRESPONSIVE
+}
+
+enum ContactAccessComplaintStatus {
+  PENDING_REVIEW
+  REFUND_PENDING
+  REFUNDED
+  REJECTED
 }
 
 enum EscrowStatus {
@@ -95,6 +132,7 @@ enum AuthProvider {
 enum AdminAuditEntityType {
   USER
   LISTING
+  CONTACT_ACCESS_COMPLAINT
 }
 
 enum AdminAuditAction {

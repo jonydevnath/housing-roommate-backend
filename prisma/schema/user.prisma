@@ -19,16 +19,18 @@ model User {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
-  city                  City?                  @relation("UserCity", fields: [cityId], references: [id], onDelete: SetNull)
-  reviewedBy            User?                  @relation("UserModeration", fields: [reviewedById], references: [id], onDelete: SetNull)
-  reviewedUsers         User[]                 @relation("UserModeration")
-  listings              Listing[]
-  reviewedListings      Listing[]              @relation("ListingModeration")
-  adminAuditLogs        AdminAuditLog[]        @relation("AdminAuditActor")
-  favorites             Favorite[]
-  bookings              Booking[]
-  payments              Payment[]
-  identityVerifications IdentityVerification[]
+  city                            City?                    @relation("UserCity", fields: [cityId], references: [id], onDelete: SetNull)
+  reviewedBy                      User?                    @relation("UserModeration", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedUsers                   User[]                   @relation("UserModeration")
+  listings                        Listing[]
+  reviewedListings                Listing[]                @relation("ListingModeration")
+  adminAuditLogs                  AdminAuditLog[]          @relation("AdminAuditActor")
+  favorites                       Favorite[]
+  bookings                        Booking[]
+  payments                        Payment[]
+  identityVerifications           IdentityVerification[]
+  contactAccessComplaints         ContactAccessComplaint[] @relation("ContactAccessComplaintReporter")
+  reviewedContactAccessComplaints ContactAccessComplaint[] @relation("ContactAccessComplaintReviewer")
 
   @@index([status, createdAt])
   @@index([cityId])

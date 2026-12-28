@@ -1,0 +1,6 @@
+model PaymentSetting {
+  id               Int      @id @default(1)
+  contactAccessFee Decimal  @default(30.00) @db.Decimal(12, 2)
+  bookingDeposit   Decimal  @default(2000.00) @db.Decimal(12, 2)
+  updatedAt        DateTime @updatedAt
+}

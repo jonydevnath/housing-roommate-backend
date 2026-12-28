@@ -1,16 +1,21 @@
 model Booking {
-  id                String         @id @default(uuid())
+  id                String                @id @default(uuid())
   renterId          String
   listingId         String
-  status            BookingStatus  @default(PENDING)
-  depositAmount     Decimal?       @db.Decimal(12, 2)
+  status            BookingStatus         @default(PENDING)
+  outcome           BookingOutcome?
+  outcomeSource     BookingOutcomeSource?
+  outcomeReason     BookingOutcomeReason?
+  outcomeReportedAt DateTime?
+  outcomeDeadline   DateTime?
+  depositAmount     Decimal?              @db.Decimal(12, 2)
   depositMethod     DepositMethod?
   contactUnlockedAt DateTime?
-  requestedAt       DateTime       @default(now())
+  requestedAt       DateTime              @default(now())
   confirmedAt       DateTime?
   cancelledAt       DateTime?
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
 
   renter   User      @relation(fields: [renterId], references: [id], onDelete: Restrict)
   listing  Listing   @relation(fields: [listingId], references: [id], onDelete: Restrict)
@@ -18,4 +23,5 @@ model Booking {
 
   @@index([renterId, createdAt])
   @@index([listingId, status])
+  @@index([status, outcomeDeadline])
 }
