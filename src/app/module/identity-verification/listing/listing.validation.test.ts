@@ -8,6 +8,7 @@ import {
 } from '../../../../generated/prisma/enums'
 import { canCreateListing } from './listing.permissions'
 import {
+    addListingImageSchema,
     adminListingsQuerySchema,
     createListingSchema,
     favoriteQuerySchema,
@@ -82,6 +83,23 @@ describe('listing request validation', () => {
         )
         assert.equal(
             listingIdSchema.safeParse({ id: 'not-a-uuid' }).success,
+            false,
+        )
+    })
+
+    it('accepts only listing-folder Cloudinary public IDs', () => {
+        assert.equal(
+            addListingImageSchema.safeParse({
+                url: 'https://res.cloudinary.com/demo/image/upload/rentit/listings/photo-1.jpg',
+                publicId: 'rentit/listings/photo-1',
+            }).success,
+            true,
+        )
+        assert.equal(
+            addListingImageSchema.safeParse({
+                url: 'https://res.cloudinary.com/demo/image/upload/other/photo-1.jpg',
+                publicId: 'other/photo-1',
+            }).success,
             false,
         )
     })

@@ -17,6 +17,11 @@ router.get(
     ListingController.getMyFavorites,
 )
 router.get(
+    '/:id/contact',
+    auth(Role.LANDLORD, Role.TENANT),
+    ListingController.getListingContact,
+)
+router.get(
     '/admin/review-queue',
     auth(Role.ADMIN),
     ListingController.getReviewQueue,
@@ -25,6 +30,21 @@ router.post(
     '/',
     auth(Role.LANDLORD, Role.TENANT),
     ListingController.createListing,
+)
+router.post(
+    '/:id/images',
+    auth(Role.LANDLORD, Role.TENANT),
+    ListingController.addListingImage,
+)
+router.delete(
+    '/:id/images/:imageId',
+    auth(Role.LANDLORD, Role.TENANT),
+    ListingController.deleteListingImage,
+)
+router.post(
+    '/:id/confirm-availability',
+    auth(Role.LANDLORD, Role.TENANT),
+    ListingController.confirmAvailability,
 )
 router.put(
     '/:id/favorite',
@@ -41,6 +61,11 @@ router.patch(
     '/:id',
     auth(Role.LANDLORD, Role.TENANT),
     ListingController.updateListing,
+)
+router.delete(
+    '/:id',
+    auth(Role.LANDLORD, Role.TENANT),
+    ListingController.deleteListing,
 )
 router.post(
     '/:id/deactivate',

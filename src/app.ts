@@ -17,6 +17,7 @@ import {
     PaymentRoutes,
     StripeWebhookRoutes,
 } from './app/module/payment/payment.route'
+import { UploadRoutes } from './app/module/upload/upload.route'
 
 // import { AuthRoutes } from './app/module/auth/auth.route'
 
@@ -53,6 +54,7 @@ app.use('/api/v1/identity-verifications', IdentityVerificationRoutes)
 app.use('/api/v1/listings', ListingRoutes)
 app.use('/api/v1/payments', PaymentRoutes)
 app.use('/api/v1/bookings', BookingRoutes)
+app.use('/api/v1/uploads', UploadRoutes)
 
 // Basic route
 app.get('/', async (req: Request, res: Response) => {

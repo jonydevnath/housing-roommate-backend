@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+    BookingOutcomeReason,
     HouseholdType,
     ListingImageType,
     ListingStatus,
@@ -31,6 +32,11 @@ const googleMapsUrl = z
         ].includes(hostname)
     }, 'Enter a Google Maps link')
 
+const cloudinaryPublicId = z
+    .string()
+    .trim()
+    .regex(/^rentit\/listings\/[A-Za-z0-9._/-]{1,240}$/)
+
 const listingFields = {
     cityId: z.string().uuid(),
     title: z.string().trim().min(3).max(160),
@@ -54,6 +60,7 @@ export const createListingSchema = z
                 z
                     .object({
                         url: z.string().url(),
+                        publicId: cloudinaryPublicId.optional(),
                         category: z.enum(ListingImageType).optional(),
                         position: z.number().int().min(0).optional(),
                     })
@@ -102,6 +109,28 @@ export const listingQuerySchema = z
 export const listingIdSchema = z
     .object({
         id: z.string().uuid(),
+    })
+    .strict()
+
+export const listingImageIdSchema = z
+    .object({
+        id: z.string().uuid(),
+        imageId: z.string().uuid(),
+    })
+    .strict()
+
+export const addListingImageSchema = z
+    .object({
+        url: z.string().url(),
+        publicId: cloudinaryPublicId.optional(),
+        category: z.enum(ListingImageType).optional(),
+        position: z.number().int().min(0).optional(),
+    })
+    .strict()
+
+export const reactivateListingSchema = z
+    .object({
+        reason: z.enum(BookingOutcomeReason).optional(),
     })
     .strict()
 

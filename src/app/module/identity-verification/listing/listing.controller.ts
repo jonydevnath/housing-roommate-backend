@@ -4,13 +4,17 @@ import { catchAsync } from '../../../utils/catchAsync'
 import { HttpError } from '../../../utils/httpError'
 import { sendResponse } from '../../../utils/sendResponse'
 import type { IRequestUser } from '../../auth/auth.interface'
+import { PaymentService } from '../../payment/payment.service'
 import { ListingService } from './listing.service'
 import {
+    addListingImageSchema,
     createListingSchema,
     favoriteQuerySchema,
     listingIdSchema,
+    listingImageIdSchema,
     listingQuerySchema,
     myListingsQuerySchema,
+    reactivateListingSchema,
     reviewListingSchema,
     reviewQueueQuerySchema,
     updateListingSchema,
@@ -45,6 +49,18 @@ const getPublicListing = catchAsync(async (req: Request, res: Response) => {
         statusCode: httpStatus.OK,
         success: true,
         message: 'Listing fetched successfully',
+        data: result,
+    })
+})
+
+const getListingContact = catchAsync(async (req: Request, res: Response) => {
+    const user = getRequestUser(req)
+    const { id } = listingIdSchema.parse(req.params)
+    const result = await PaymentService.getListingContact(user.userId, id)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Listing contact details fetched successfully',
         data: result,
     })
 })
@@ -123,6 +139,63 @@ const createListing = catchAsync(async (req: Request, res: Response) => {
     })
 })
 
+const addListingImage = catchAsync(async (req: Request, res: Response) => {
+    const user = getRequestUser(req)
+    const { id } = listingIdSchema.parse(req.params)
+    const payload = addListingImageSchema.parse(req.body)
+    const result = await ListingService.addListingImage(
+        user.userId,
+        id,
+        payload,
+    )
+    sendResponse(res, {
+        statusCode: httpStatus.CREATED,
+        success: true,
+        message: 'Image added',
+        data: result,
+    })
+})
+
+const deleteListingImage = catchAsync(async (req: Request, res: Response) => {
+    const user = getRequestUser(req)
+    const { id, imageId } = listingImageIdSchema.parse(req.params)
+    const result = await ListingService.deleteListingImage(
+        user.userId,
+        id,
+        imageId,
+    )
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Image deleted',
+        data: result,
+    })
+})
+
+const deleteListing = catchAsync(async (req: Request, res: Response) => {
+    const user = getRequestUser(req)
+    const { id } = listingIdSchema.parse(req.params)
+    const result = await ListingService.deleteListing(user.userId, id)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Listing deleted',
+        data: result,
+    })
+})
+
+const confirmAvailability = catchAsync(async (req: Request, res: Response) => {
+    const user = getRequestUser(req)
+    const { id } = listingIdSchema.parse(req.params)
+    const result = await ListingService.confirmAvailability(user.userId, id)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Listing availability confirmed',
+        data: result,
+    })
+})
+
 const updateListing = catchAsync(async (req: Request, res: Response) => {
     const user = getRequestUser(req)
     const { id } = listingIdSchema.parse(req.params)
@@ -151,11 +224,20 @@ const deactivateListing = catchAsync(async (req: Request, res: Response) => {
 const reactivateListing = catchAsync(async (req: Request, res: Response) => {
     const user = getRequestUser(req)
     const { id } = listingIdSchema.parse(req.params)
-    const result = await ListingService.reactivateListing(user.userId, id)
+    const payload = reactivateListingSchema.parse(req.body ?? {})
+    const result = await ListingService.reactivateListing(
+        user.userId,
+        id,
+        payload.reason,
+    )
+    const refundPending =
+        'reactivationPending' in result && result.reactivationPending
     sendResponse(res, {
-        statusCode: httpStatus.OK,
+        statusCode: refundPending ? httpStatus.ACCEPTED : httpStatus.OK,
         success: true,
-        message: 'Listing resubmitted for admin review',
+        message: refundPending
+            ? 'Refund is pending; the listing will reopen after Stripe confirms it'
+            : 'Listing reactivation completed',
         data: result,
     })
 })
@@ -176,12 +258,17 @@ const reviewListing = catchAsync(async (req: Request, res: Response) => {
 export const ListingController = {
     getPublicListings,
     getPublicListing,
+    getListingContact,
     getMyListings,
     getMyFavorites,
     addFavorite,
     removeFavorite,
     getReviewQueue,
     createListing,
+    addListingImage,
+    deleteListingImage,
+    deleteListing,
+    confirmAvailability,
     updateListing,
     deactivateListing,
     reactivateListing,
