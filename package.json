@@ -2,11 +2,12 @@
   "name": "housing-roommate-backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "dist/src/server.mjs",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
-    "start": "node dist/src/server.js",
+    "build": "tsc && node scripts/rename-to-mjs.mjs",
+    "vercel-build": "npx prisma generate --config prisma7.config.ts && npx prisma migrate deploy --config prisma7.config.ts && esbuild src/app.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/app.mjs",
+    "start": "node dist/src/server.mjs",
     "lint": "biome lint src",
     "format": "biome format --write src",
     "format:check": "biome format src",
@@ -23,6 +24,7 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
+    "esbuild": "^0.28.2",
     "prisma": "^7.10.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
