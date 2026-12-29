@@ -67,3 +67,38 @@ export const adminAuditQuerySchema = z
         action: z.enum(AdminAuditAction).optional(),
     })
     .strict()
+
+export const citiesQuerySchema = z
+    .object({
+        ...paginationFields,
+        q: z.string().trim().min(1).max(100).optional(),
+    })
+    .strict()
+
+export const cityIdSchema = z
+    .object({
+        id: z.string().uuid(),
+    })
+    .strict()
+
+const countryCode = z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/)
+    .transform((value) => value.toUpperCase())
+
+const cityFields = {
+    name: z.string().trim().min(1).max(100),
+    region: z.string().trim().min(1).max(100).nullable().optional(),
+    countryCode: countryCode.optional(),
+}
+
+export const createCitySchema = z.object(cityFields).strict()
+
+export const updateCitySchema = z
+    .object(cityFields)
+    .partial()
+    .strict()
+    .refine((value) => Object.keys(value).length > 0, {
+        message: 'Provide at least one city field to update',
+    })

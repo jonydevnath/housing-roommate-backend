@@ -133,6 +133,7 @@ enum AdminAuditEntityType {
   USER
   LISTING
   CONTACT_ACCESS_COMPLAINT
+  CITY
 }
 
 enum AdminAuditAction {
@@ -140,4 +141,7 @@ enum AdminAuditAction {
   REJECT
   SUSPEND
   REACTIVATE
+  CREATE
+  UPDATE
+  DELETE
 }

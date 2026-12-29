@@ -9,7 +9,10 @@ import {
 import {
     adminAuditQuerySchema,
     adminUserQuerySchema,
+    citiesQuerySchema,
+    createCitySchema,
     reviewUserSchema,
+    updateCitySchema,
     updatePaymentSettingsSchema,
     updateUserStatusSchema,
 } from './admin.validation'
@@ -100,5 +103,50 @@ describe('admin request validation', () => {
             adminAuditQuerySchema.safeParse({ includeSecrets: true }).success,
             false,
         )
+    })
+
+    it('accepts city audit events in audit filters', () => {
+        assert.deepEqual(
+            adminAuditQuerySchema.parse({
+                entityType: AdminAuditEntityType.CITY,
+                action: AdminAuditAction.CREATE,
+            }),
+            {
+                page: 1,
+                limit: 10,
+                entityType: AdminAuditEntityType.CITY,
+                action: AdminAuditAction.CREATE,
+            },
+        )
+    })
+
+    it('validates city payloads and normalizes country codes', () => {
+        assert.deepEqual(citiesQuerySchema.parse({}), {
+            page: 1,
+            limit: 10,
+        })
+        assert.deepEqual(
+            createCitySchema.parse({
+                name: ' Chattogram ',
+                region: 'Chattogram Division',
+                countryCode: 'bd',
+            }),
+            {
+                name: 'Chattogram',
+                region: 'Chattogram Division',
+                countryCode: 'BD',
+            },
+        )
+        assert.deepEqual(createCitySchema.parse({ name: 'Dhaka' }), {
+            name: 'Dhaka',
+        })
+        assert.equal(createCitySchema.safeParse({ name: '  ' }).success, false)
+        assert.equal(
+            createCitySchema.safeParse({ name: 'Dhaka', countryCode: 'BGD' })
+                .success,
+            false,
+        )
+        assert.equal(updateCitySchema.safeParse({}).success, false)
+        assert.equal(updateCitySchema.safeParse({ region: null }).success, true)
     })
 })

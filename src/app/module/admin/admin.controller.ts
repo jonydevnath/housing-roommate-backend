@@ -19,7 +19,11 @@ import { AdminService } from './admin.service'
 import {
     adminAuditQuerySchema,
     adminUserQuerySchema,
+    citiesQuerySchema,
+    cityIdSchema,
+    createCitySchema,
     reviewUserSchema,
+    updateCitySchema,
     updatePaymentSettingsSchema,
     updateUserStatusSchema,
     userIdSchema,
@@ -176,6 +180,66 @@ const reviewContactAccessReport = catchAsync(
     },
 )
 
+const getCities = catchAsync(async (req: Request, res: Response) => {
+    const query = citiesQuerySchema.parse(req.query)
+    const result = await AdminService.getCities(query)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Cities fetched successfully',
+        data: result.data,
+        meta: result.meta,
+    })
+})
+
+const getCity = catchAsync(async (req: Request, res: Response) => {
+    const { id } = cityIdSchema.parse(req.params)
+    const result = await AdminService.getCity(id)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'City fetched successfully',
+        data: result,
+    })
+})
+
+const createCity = catchAsync(async (req: Request, res: Response) => {
+    const adminId = getAdminId(req)
+    const payload = createCitySchema.parse(req.body)
+    const result = await AdminService.createCity(adminId, payload)
+    sendResponse(res, {
+        statusCode: httpStatus.CREATED,
+        success: true,
+        message: 'City created successfully',
+        data: result,
+    })
+})
+
+const updateCity = catchAsync(async (req: Request, res: Response) => {
+    const adminId = getAdminId(req)
+    const { id } = cityIdSchema.parse(req.params)
+    const payload = updateCitySchema.parse(req.body)
+    const result = await AdminService.updateCity(adminId, id, payload)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'City updated successfully',
+        data: result,
+    })
+})
+
+const deleteCity = catchAsync(async (req: Request, res: Response) => {
+    const adminId = getAdminId(req)
+    const { id } = cityIdSchema.parse(req.params)
+    const result = await AdminService.deleteCity(adminId, id)
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'City deleted successfully',
+        data: result,
+    })
+})
+
 export const AdminController = {
     getUsers,
     reviewUser,
@@ -187,4 +251,9 @@ export const AdminController = {
     updatePaymentSettings,
     getContactAccessReports,
     reviewContactAccessReport,
+    getCities,
+    getCity,
+    createCity,
+    updateCity,
+    deleteCity,
 }

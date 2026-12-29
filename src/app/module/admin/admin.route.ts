@@ -19,5 +19,12 @@ router.patch(
     '/contact-access-reports/:id',
     AdminController.reviewContactAccessReport,
 )
+router.post('/cities', AdminController.createCity)
+router.patch('/cities/:id', AdminController.updateCity)
+router.delete('/cities/:id', AdminController.deleteCity)
 
 export const AdminRoutes = router
+
+export const CityRoutes = Router()
+CityRoutes.get('/', AdminController.getCities)
+CityRoutes.get('/:id', AdminController.getCity)

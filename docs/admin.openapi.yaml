@@ -205,7 +205,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [USER, LISTING, CONTACT_ACCESS_COMPLAINT]
+            enum: [USER, LISTING, CONTACT_ACCESS_COMPLAINT, CITY]
         - name: entityId
           in: query
           schema:
@@ -215,7 +215,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [APPROVE, REJECT, SUSPEND, REACTIVATE]
+            enum: [APPROVE, REJECT, SUSPEND, REACTIVATE, CREATE, UPDATE, DELETE]
       responses:
         '200':
           $ref: '#/components/responses/PaginatedSuccess'
@@ -223,6 +223,129 @@ paths:
           description: Missing or invalid authentication
         '403':
           description: Caller is not an admin
+  /cities:
+    get:
+      operationId: listCities
+      summary: List cities (public)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          $ref: '#/components/responses/PaginatedSuccess'
+  /cities/{id}:
+    get:
+      operationId: getCity
+      summary: Get a city by id (public)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          description: City not found
+  /admin/cities:
+    post:
+      operationId: createCity
+      summary: Create a city (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  example: Dhaka
+                region:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  nullable: true
+                  example: Dhaka Division
+                countryCode:
+                  type: string
+                  pattern: '^[A-Za-z]{2}$'
+                  example: BD
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '400':
+          description: Invalid city payload
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an admin
+        '409':
+          description: A city with this name already exists
+  /admin/cities/{id}:
+    patch:
+      operationId: updateCity
+      summary: Update a city (admin only)
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                region:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  nullable: true
+                countryCode:
+                  type: string
+                  pattern: '^[A-Za-z]{2}$'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          description: Invalid city payload
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an admin
+        '404':
+          description: City not found
+        '409':
+          description: A city with this name already exists
+    delete:
+      operationId: deleteCity
+      summary: Delete a city (admin only)
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an admin
+        '404':
+          description: City not found
+        '409':
+          description: City cannot be deleted because listings reference it
   /admin/payment-settings:
     get:
       operationId: getPaymentSettings
