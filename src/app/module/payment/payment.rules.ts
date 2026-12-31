@@ -5,11 +5,6 @@ import {
 } from '../../../generated/prisma/enums'
 import type { StripeCheckoutSession } from './stripe.client'
 
-export const DEFAULT_PAYMENT_AMOUNTS = {
-    CONTACT_ACCESS: '30.00',
-    BOOKING_DEPOSIT: '2000.00',
-} as const
-
 export const toMinorUnits = (value: string | number | undefined) => {
     if (value === undefined) {
         return null

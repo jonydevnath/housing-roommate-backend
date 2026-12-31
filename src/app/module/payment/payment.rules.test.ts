@@ -7,7 +7,6 @@ import {
 } from '../../../generated/prisma/enums'
 import type { StripeCheckoutSession } from './stripe.client'
 import {
-    DEFAULT_PAYMENT_AMOUNTS,
     getPostRefundState,
     isCompletedPaymentFor,
     sumSucceededRefundMinor,
@@ -17,7 +16,7 @@ describe('payment confirmation rules', () => {
     const expected = {
         providerPaymentId: 'cs_test_1',
         paymentId: 'local-payment-1',
-        amount: DEFAULT_PAYMENT_AMOUNTS.BOOKING_DEPOSIT,
+        amount: '2000.00',
     }
     const completed: StripeCheckoutSession = {
         id: 'cs_test_1',
@@ -34,7 +33,10 @@ describe('payment confirmation rules', () => {
     it('confirms a checkout only when session, invoice, currency, and amount match', () => {
         assert.equal(isCompletedPaymentFor(completed, expected), true)
         assert.equal(
-            isCompletedPaymentFor({ ...completed, amountMinor: 3000 }, expected),
+            isCompletedPaymentFor(
+                { ...completed, amountMinor: 3000 },
+                expected,
+            ),
             false,
         )
         assert.equal(
@@ -56,7 +58,9 @@ describe('payment confirmation rules', () => {
             150000,
         )
         assert.equal(
-            sumSucceededRefundMinor([{ amountMinor: 10.5, status: 'succeeded' }]),
+            sumSucceededRefundMinor([
+                { amountMinor: 10.5, status: 'succeeded' },
+            ]),
             null,
         )
     })

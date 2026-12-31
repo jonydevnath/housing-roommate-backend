@@ -1,5 +1,6 @@
+import httpStatus from 'http-status'
 import { prisma } from '../../lib/prisma'
-import { DEFAULT_PAYMENT_AMOUNTS } from './payment.rules'
+import { HttpError } from '../../utils/httpError'
 
 type PaymentAmounts = {
     CONTACT_ACCESS: string
@@ -19,19 +20,26 @@ const normalize = (setting: {
 
 const getPaymentAmounts = async (): Promise<PaymentAmounts> => {
     const setting = await prisma.paymentSetting.findUnique({ where: { id: 1 } })
-    return setting ? normalize(setting) : { ...DEFAULT_PAYMENT_AMOUNTS }
+    if (!setting) {
+        throw new HttpError(
+            httpStatus.SERVICE_UNAVAILABLE,
+            'Payment amounts are not configured. An admin must set them first.',
+        )
+    }
+    return normalize(setting)
 }
 
 const getPaymentSettings = async () => {
-    const setting = await prisma.paymentSetting.upsert({
+    const setting = await prisma.paymentSetting.findUnique({
         where: { id: 1 },
-        create: {
-            id: 1,
-            contactAccessFee: DEFAULT_PAYMENT_AMOUNTS.CONTACT_ACCESS,
-            bookingDeposit: DEFAULT_PAYMENT_AMOUNTS.BOOKING_DEPOSIT,
-        },
-        update: {},
     })
+    if (!setting) {
+        return {
+            contactAccessFee: null,
+            bookingDeposit: null,
+            updatedAt: null,
+        }
+    }
     return {
         contactAccessFee: toAmount(setting.contactAccessFee),
         bookingDeposit: toAmount(setting.bookingDeposit),
@@ -43,14 +51,26 @@ const updatePaymentSettings = async (input: {
     contactAccessFee?: string
     bookingDeposit?: string
 }) => {
-    const current = await getPaymentSettings()
+    const existing = await prisma.paymentSetting.findUnique({
+        where: { id: 1 },
+    })
+    if (
+        !existing &&
+        (input.contactAccessFee === undefined ||
+            input.bookingDeposit === undefined)
+    ) {
+        throw new HttpError(
+            httpStatus.BAD_REQUEST,
+            'Both contactAccessFee and bookingDeposit are required for first-time setup',
+        )
+    }
     const setting = await prisma.paymentSetting.upsert({
         where: { id: 1 },
         create: {
             id: 1,
-            contactAccessFee:
-                input.contactAccessFee ?? current.contactAccessFee,
-            bookingDeposit: input.bookingDeposit ?? current.bookingDeposit,
+            // First-time setup is validated above, so both values exist here.
+            contactAccessFee: input.contactAccessFee as string,
+            bookingDeposit: input.bookingDeposit as string,
         },
         update: {
             ...(input.contactAccessFee !== undefined

@@ -16,6 +16,9 @@ const amount = z
     .string()
     .trim()
     .regex(/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/)
+    .refine((value) => Number(value) >= 100, {
+        message: 'Amount must be at least 100.00 BDT (Stripe minimum charge)',
+    })
 
 export const updatePaymentSettingsSchema = z
     .object({

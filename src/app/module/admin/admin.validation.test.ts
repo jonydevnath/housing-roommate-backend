@@ -64,7 +64,7 @@ describe('admin request validation', () => {
 
     it('accepts partial payment setting updates and rejects bad amounts', () => {
         assert.equal(
-            updatePaymentSettingsSchema.safeParse({ contactAccessFee: '45.50' })
+            updatePaymentSettingsSchema.safeParse({ contactAccessFee: '150.50' })
                 .success,
             true,
         )
@@ -76,6 +76,11 @@ describe('admin request validation', () => {
         assert.equal(updatePaymentSettingsSchema.safeParse({}).success, false)
         assert.equal(
             updatePaymentSettingsSchema.safeParse({ contactAccessFee: '-1' })
+                .success,
+            false,
+        )
+        assert.equal(
+            updatePaymentSettingsSchema.safeParse({ contactAccessFee: '50.00' })
                 .success,
             false,
         )

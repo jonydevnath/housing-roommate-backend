@@ -10,7 +10,7 @@ paths:
   /payments/contact-access:
     post:
       operationId: createContactAccessPayment
-      summary: Start the Tk 30 Stripe payment to reveal listing contact details
+      summary: Start the contact-access Stripe payment to reveal listing contact details
       requestBody:
         required: true
         content:
@@ -137,7 +137,7 @@ paths:
   /bookings:
     post:
       operationId: createBookingPayment
-      summary: Reserve an available listing and start the Tk 2,000 Stripe deposit
+      summary: Reserve an available listing and start the Stripe deposit
       requestBody:
         required: true
         content:
