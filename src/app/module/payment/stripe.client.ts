@@ -155,6 +155,8 @@ export class StripeClient {
             'checkout/sessions',
             {
                 mode: 'payment',
+                // shortcut: opt out of Managed Payments (requires product tax_code); remove if MP is ever enabled for this account.
+                'managed_payments[enabled]': 'false',
                 client_reference_id: input.paymentId,
                 'metadata[paymentId]': input.paymentId,
                 success_url: input.successUrl,

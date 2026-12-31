@@ -68,6 +68,7 @@ describe('Stripe client', () => {
         assert.match(requests[0].body, /unit_amount%5D=3000/)
         assert.match(requests[0].body, /currency%5D=bdt/)
         assert.match(requests[0].body, /client_reference_id=local-payment-1/)
+        assert.match(requests[0].body, /managed_payments%5Benabled%5D=false/)
         assert.match(requests[0].body, /CHECKOUT_SESSION_ID/)
     })
 
