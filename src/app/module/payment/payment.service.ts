@@ -346,6 +346,7 @@ const createCheckout = async (paymentId: string) => {
         if (!(error instanceof StripeProviderError)) {
             throw error
         }
+        console.error('Stripe checkout creation failed:', error.message)
         await failUnsettledPayment(paymentId, PaymentStatus.FAILED)
         throw new HttpError(
             httpStatus.BAD_GATEWAY,
