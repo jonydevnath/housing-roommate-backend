@@ -24,6 +24,7 @@ import config from '../../config'
 import { prisma } from '../../lib/prisma'
 import { HttpError } from '../../utils/httpError'
 import { recordAdminAuditEvent } from '../admin/admin.audit'
+import { sendTransactionalEmail } from '../notification/email.service'
 import { AVAILABILITY_CONFIRMATION_WINDOW_MS } from '../identity-verification/listing/listing.availability'
 import {
     StripeClient,
@@ -843,7 +844,8 @@ const processRefund = async (paymentId: string) => {
         return
     }
 
-    const remainingMinorAmount = expectedMinorAmount - completedRefundMinorAmount
+    const remainingMinorAmount =
+        expectedMinorAmount - completedRefundMinorAmount
     const refund = await client.refundPayment({
         paymentIntentId: payment.providerReference,
         amountMinor: remainingMinorAmount,
@@ -1571,10 +1573,63 @@ const reactivateRentedListing = async (hostId: string, listingId: string) => {
     })
 }
 
+const sendDepositPaidEmails = async (paymentId: string) => {
+    const payment = await prisma.payment.findUnique({
+        where: { id: paymentId },
+        select: {
+            amount: true,
+            booking: {
+                select: {
+                    renter: { select: { name: true, email: true } },
+                    listing: {
+                        select: {
+                            title: true,
+                            host: { select: { name: true, email: true } },
+                        },
+                    },
+                },
+            },
+        },
+    })
+    if (!payment?.booking) {
+        return
+    }
+    const { renter, listing } = payment.booking
+    const amount = `BDT ${payment.amount.toFixed(2)}`
+
+    const notify = async (to: string, subject: string, text: string) => {
+        try {
+            await sendTransactionalEmail({ to, subject, text })
+        } catch (error) {
+            console.error(`Deposit email to ${to} failed:`, error)
+        }
+    }
+
+    await notify(
+        renter.email,
+        `Booking deposit paid - ${listing.title}`,
+        [
+            `Hi ${renter.name},`,
+            `Your booking deposit of ${amount} for "${listing.title}" has been paid and your booking is confirmed.`,
+            'The host has been notified and will contact you to arrange the next steps.',
+        ].join('\n\n'),
+    )
+    await notify(
+        listing.host.email,
+        `Booking deposit received - ${listing.title}`,
+        [
+            `Hi ${listing.host.name},`,
+            `${renter.name} has paid the booking deposit of ${amount} for your listing "${listing.title}".`,
+            'Your listing is now reserved for this booking. Please contact the tenant to arrange the next steps.',
+        ].join('\n\n'),
+    )
+}
+
 const settleCompletedPayment = async (
     paymentId: string,
     transaction: { paymentIntentId: string; refundableAmount: string },
 ) => {
+    let notifyDepositPaid = false
     const result = await prisma.$transaction(async (dbTransaction) => {
         const payment = await dbTransaction.payment.findUnique({
             where: { id: paymentId },
@@ -1714,6 +1769,7 @@ const settleCompletedPayment = async (
                 })
                 return true
             }
+            notifyDepositPaid = true
             return false
         }
         if (payment.purpose === PaymentPurpose.BOOKING_DEPOSIT) {
@@ -1739,6 +1795,9 @@ const settleCompletedPayment = async (
     })
     if (result) {
         await tryProcessRefund(paymentId)
+    }
+    if (notifyDepositPaid) {
+        await sendDepositPaidEmails(paymentId)
     }
 }
 
